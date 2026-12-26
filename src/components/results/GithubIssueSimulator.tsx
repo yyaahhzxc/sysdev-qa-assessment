@@ -1,65 +1,88 @@
 import React, { useState } from 'react';
 import { CandidateInfo, GitHubIssueDraft } from '../../types/assessment';
 import { BUGS_DATA } from '../../data/bugsData';
-import { Github, Plus, Check, FileText, ArrowRight, Copy, ImageIcon, Paperclip, Edit2, Trash2, Bug } from 'lucide-react';
+import { MarkdownContent } from '../../utils/markdown';
+import {
+  Github,
+  Plus,
+  Check,
+  FileText,
+  ArrowRight,
+  Copy,
+  ImageIcon,
+  Paperclip,
+  Edit2,
+  Trash2,
+  Bug,
+  AlertCircle,
+} from 'lucide-react';
 
 interface GithubIssueSimulatorProps {
   candidate: CandidateInfo;
   onFinish?: (issues: GitHubIssueDraft[]) => void;
   onFinishPortfolio?: (issues: GitHubIssueDraft[]) => void;
   discoveredBugIds?: number[];
+  initialIssues?: GitHubIssueDraft[];
 }
+
+function createTicketId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `ticket-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+const TICKET_TEMPLATE = `### Type
+[Specify: Bug, UI/UX Problem, Accessibility Issue, etc.]
+
+### Page/Section
+[Specify which tab and section this was found]
+
+### Detailed Bug Description
+[Describe what happens vs what should happen]
+
+### Step-by-Step Reproduction Procedure
+1. Navigate to Tab: [SysDEV Website / Merch Site / GA Registration]
+2. Perform action: [e.g., Click 'Add to Cart' or switch to Mobile view]
+3. Observe defect: [Describe the incorrect behavior]
+
+### Expected Output vs. Actual Output
+- Expected Output: [Correct behavior]
+- Actual Output: [Observed behavior]
+
+### Environment
+- OS / Browser: [e.g., Windows / Chrome]`;
 
 export const GithubIssueSimulator: React.FC<GithubIssueSimulatorProps> = ({
   onFinish,
   onFinishPortfolio,
   discoveredBugIds = [],
+  initialIssues = [],
 }) => {
-  // Form State
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [attachedFileName, setAttachedFileName] = useState<string | null>(null);
   const [attachedFileDataUrl, setAttachedFileDataUrl] = useState<string | null>(null);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
 
-  // Submitted tickets portfolio
-  const [submittedIssues, setSubmittedIssues] = useState<GitHubIssueDraft[]>([]);
-  
-  // UI toggles & copy notification
+  const [submittedIssues, setSubmittedIssues] = useState<GitHubIssueDraft[]>(initialIssues);
   const [isPreviewMode, setIsPreviewMode] = useState(false);
   const [copyFeedback, setCopyFeedback] = useState<string | null>(null);
-
-  // Standard QA Formatting Guide
-  const formattingGuideText = `### Type
-[Specify: Bug, UI/UX Problem, Accessibility Issue, Feature Request, etc.]
-
-### Page/Section
-[Specify which tab and exactly which part of the page this was found]
-
-### Detailed Bug Description
-[Describe what occurs vs what is expected to occur in the simulated application]
-
-### Step-by-Step Reproduction Procedure
-1. Navigate to Tab: [SysDEV Org Page / Merch Site / General Assembly]
-2. Perform test action: [e.g., Click 'Add to Cart' or select 1st Year dropdown]
-3. Observe software defect: [Describe exact incorrect feedback]
-
-### Expected Output vs. Actual Output
-- Expected Output: [Correct standard behavior]
-- Actual Output: [Observed system error]
-
-### Environment
-- OS / Browser: Windows / Chrome (or Mobile / Firefox)`;
+  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
+  const [showShortSubmitModal, setShowShortSubmitModal] = useState(false);
 
   const handleCopyTemplate = () => {
-    navigator.clipboard.writeText(formattingGuideText);
-    setCopyFeedback("Template copied to clipboard!");
-    setTimeout(() => setCopyFeedback(null), 3500);
+    navigator.clipboard.writeText(TICKET_TEMPLATE);
+    setCopyFeedback('Template copied to clipboard.');
+    setTimeout(() => setCopyFeedback(null), 3000);
   };
 
   const handleInsertTemplate = () => {
-    setDescription(formattingGuideText);
-    setCopyFeedback("Template inserted directly into description box!");
-    setTimeout(() => setCopyFeedback(null), 3500);
+    setDescription(TICKET_TEMPLATE);
+    setFormError(null);
+    setCopyFeedback('Template inserted into the editor.');
+    setTimeout(() => setCopyFeedback(null), 3000);
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -77,134 +100,197 @@ export const GithubIssueSimulator: React.FC<GithubIssueSimulatorProps> = ({
   const handleSubmitIssue = (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim() || !description.trim()) {
-      alert('Please furnish both an Issue Title and Bug Description before committing to the QA queue.');
+      setFormError('Enter both an issue title and a description before adding the ticket.');
       return;
     }
 
+    setFormError(null);
+    const ticketBody =
+      description.trim() +
+      (attachedFileName ? `\n\n**Attachment:** \`${attachedFileName}\`` : '');
+
     const newIssue: GitHubIssueDraft = {
-      bugId: submittedIssues.length + 1, // Just a sequential ID since we removed the bug dropdown
+      id: editingId ?? createTicketId(),
       title: title.trim(),
-      markdownContent: description.trim() + (attachedFileName ? `\n\n**Attachment:** [${attachedFileName}]` : ''),
+      markdownContent: ticketBody,
       label: 'Bug Report',
       submitted: true,
       attachmentDataUrl: attachedFileDataUrl || undefined,
     };
 
     setSubmittedIssues((prev) => [newIssue, ...prev]);
-    
-    // Reset form cleanly to empty state for next ticket
     setTitle('');
     setDescription('');
     setAttachedFileName(null);
     setAttachedFileDataUrl(null);
+    setEditingId(null);
     setIsPreviewMode(false);
   };
 
   const handleEditIssue = (issue: GitHubIssueDraft) => {
     setTitle(issue.title);
-    const content = issue.markdownContent.replace(/\n\n\*\*Attachment:\*\* \[(.*?)\]$/, '');
-    setDescription(content);
-    
-    const match = issue.markdownContent.match(/\n\n\*\*Attachment:\*\* \[(.*?)\]$/);
-    if (match) {
-      setAttachedFileName(match[1]);
-    } else {
-      setAttachedFileName(null);
-    }
+    const attachmentPattern = /\n\n\*\*Attachment:\*\* (?:`(.*?)`|\[(.*?)\])$/;
+    const match = issue.markdownContent.match(attachmentPattern);
+    const cleaned = issue.markdownContent.replace(attachmentPattern, '');
+    setDescription(cleaned);
+    setAttachedFileName(match ? match[1] || match[2] || null : null);
     setAttachedFileDataUrl(issue.attachmentDataUrl || null);
-    
+    setEditingId(issue.id);
+    setFormError(null);
     setIsPreviewMode(false);
-    setSubmittedIssues((prev) => prev.filter((i) => i.bugId !== issue.bugId));
+    setSubmittedIssues((prev) => prev.filter((i) => i.id !== issue.id));
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleDeleteIssue = (bugId: number) => {
-    if (confirm('Are you sure you want to delete this ticket?')) {
-      setSubmittedIssues((prev) => prev.filter((i) => i.bugId !== bugId));
-    }
+  const confirmDeleteIssue = () => {
+    if (!pendingDeleteId) return;
+    setSubmittedIssues((prev) => prev.filter((i) => i.id !== pendingDeleteId));
+    setPendingDeleteId(null);
   };
 
-  const handleComplete = () => {
-    if (submittedIssues.length < 3) {
-      if (!confirm("You have drafted fewer than 3 bug tickets. Are you sure you wish to conclude and generate your final QA scorecard?")) return;
-    }
+  const finishNow = () => {
+    setShowShortSubmitModal(false);
     if (onFinishPortfolio) onFinishPortfolio(submittedIssues);
     else if (onFinish) onFinish(submittedIssues);
   };
 
+  const handleComplete = () => {
+    if (submittedIssues.length < 3) {
+      setShowShortSubmitModal(true);
+      return;
+    }
+    finishNow();
+  };
+
   return (
-    <div className="min-h-screen bg-slate-900 text-slate-100 font-sans antialiased pb-24 selection:bg-indigo-500 selection:text-white select-none">
-      
-      {/* Top Authentic GitHub Header Bar */}
-      <header className="bg-slate-950 border-b border-slate-800 px-4 sm:px-8 py-3 sticky top-0 z-40">
-        <div className="max-w-5xl mx-auto flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <Github className="w-7 h-7 text-white shrink-0" />
+    <div className="min-h-screen bg-zinc-950 text-zinc-100 font-sans antialiased pb-24 selection:bg-sysdev-gold selection:text-sysdev-dark">
+      {/* Delete confirmation modal */}
+      {pendingDeleteId && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+          <div className="bg-zinc-900 border border-zinc-700 rounded-xl p-5 max-w-sm w-full space-y-4">
+            <h3 className="text-sm font-semibold text-white">Delete this ticket?</h3>
+            <p className="text-xs text-zinc-400">
+              This removes the drafted issue from your list. You cannot undo this.
+            </p>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setPendingDeleteId(null)}
+                className="px-3.5 py-1.5 rounded-lg text-xs font-medium text-zinc-300 border border-zinc-700 hover:bg-zinc-800 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={confirmDeleteIssue}
+                className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-rose-600 hover:bg-rose-500 text-white cursor-pointer"
+              >
+                Delete
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Fewer than 3 tickets confirmation modal */}
+      {showShortSubmitModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+          <div className="bg-zinc-900 border border-zinc-700 rounded-xl p-5 max-w-sm w-full space-y-4">
+            <h3 className="text-sm font-semibold text-white">Fewer than 3 tickets drafted</h3>
+            <p className="text-xs text-zinc-400 leading-relaxed">
+              You have {submittedIssues.length} ticket{submittedIssues.length === 1 ? '' : 's'} submitted. Part 2 asks for 3. Generate the final report anyway?
+            </p>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setShowShortSubmitModal(false)}
+                className="px-3.5 py-1.5 rounded-lg text-xs font-medium text-zinc-300 border border-zinc-700 hover:bg-zinc-800 cursor-pointer"
+              >
+                Keep Drafting
+              </button>
+              <button
+                type="button"
+                onClick={finishNow}
+                className="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-sysdev-gold hover:bg-sysdev-goldHover text-sysdev-dark cursor-pointer"
+              >
+                Generate Report
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Top Bar */}
+      <header className="bg-zinc-900 border-b border-zinc-800 px-4 sm:px-8 py-3 sticky top-0 z-40">
+        <div className="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <Github className="w-5 h-5 text-white shrink-0" />
             <div className="flex items-center gap-1.5 text-xs font-mono">
-              <span className="text-slate-400 font-semibold">samahan-sysdev</span>
-              <span className="text-slate-600">/</span>
-              <span className="text-white font-extrabold bg-slate-900 px-2 py-0.5 rounded border border-slate-800">
+              <span className="text-zinc-400">samahan-sysdev</span>
+              <span className="text-zinc-600">/</span>
+              <span className="text-white font-semibold bg-zinc-950 px-2 py-0.5 rounded border border-zinc-800">
                 qa-bug-reports-2026
               </span>
             </div>
           </div>
 
-          <div className="flex items-center gap-4">
-            <div className="flex items-center gap-2 text-xs font-mono">
-              <span className="text-slate-400">Drafted Tickets:</span>
-              <span className={`px-2.5 py-0.5 rounded-full font-extrabold ${
-                submittedIssues.length >= 3 ? 'bg-emerald-950 text-emerald-300 border border-emerald-800' : 'bg-amber-950 text-amber-300 border border-amber-800'
-              }`}>
-                {submittedIssues.length} / 3 required
-              </span>
-            </div>
+          <div className="flex items-center gap-3">
+            <span
+              className={`px-2.5 py-1 rounded-full text-xs font-mono font-medium border ${
+                submittedIssues.length >= 3
+                  ? 'bg-emerald-950/60 text-emerald-300 border-emerald-800'
+                  : 'bg-zinc-950 text-zinc-300 border-zinc-700'
+              }`}
+            >
+              {submittedIssues.length} / 3 tickets
+            </span>
 
             <button
               onClick={handleComplete}
-              className="px-5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg font-bold text-xs shadow-md hover:shadow-lg transition flex items-center gap-2 cursor-pointer"
+              className="px-4 py-1.5 bg-sysdev-gold hover:bg-sysdev-goldHover text-sysdev-dark rounded-lg font-semibold text-xs transition flex items-center gap-1.5 cursor-pointer"
             >
               <span>Generate Final Report</span>
-              <ArrowRight className="w-4 h-4" />
+              <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>
         </div>
       </header>
 
-      {/* Main Sandbox Container */}
       <main className="max-w-4xl mx-auto px-4 sm:px-8 py-8 space-y-6">
-        
-        {/* Bugs Found Guide */}
+        {/* Found bugs reference (selectable so applicants can copy titles) */}
         {discoveredBugIds.length > 0 && (
-          <div className="bg-slate-950 border border-slate-800 rounded-2xl overflow-hidden shadow-sm">
-            <div className="p-4 bg-slate-900/80 border-b border-slate-800 flex items-center gap-2">
+          <div className="bg-zinc-900 border border-zinc-800 rounded-xl overflow-hidden">
+            <div className="px-4 py-3 bg-zinc-900 border-b border-zinc-800 flex items-center gap-2">
               <Bug className="w-4 h-4 text-emerald-400 shrink-0" />
-              <h4 className="text-xs font-extrabold text-white font-sans tracking-wide">
-                Bugs Discovered During Assessment
+              <h4 className="text-xs font-semibold text-white">
+                Bugs Found in Part 1 ({discoveredBugIds.length})
               </h4>
             </div>
-            <div className="p-4 flex flex-col gap-4 max-h-64 overflow-y-auto">
-              {['org', 'merch', 'assembly'].map(siteId => {
+            <div className="p-4 flex flex-col gap-4 max-h-60 overflow-y-auto">
+              {(['org', 'merch', 'assembly'] as const).map((siteId) => {
                 const siteBugs = discoveredBugIds
-                  .map(id => BUGS_DATA.find(b => b.id === id))
-                  .filter(b => b && b.siteId === siteId)
-                  .sort((a, b) => a!.id - b!.id);
-                
+                  .map((id) => BUGS_DATA.find((b) => b.id === id))
+                  .filter((b): b is NonNullable<typeof b> => Boolean(b && b.siteId === siteId))
+                  .sort((a, b) => a.id - b.id);
+
                 if (siteBugs.length === 0) return null;
-                
+
                 const siteNames: Record<string, string> = {
-                  'org': 'Tab 1: SysDEV Website',
-                  'merch': 'Tab 2: SysDEV Merch Site',
-                  'assembly': 'Tab 3: SysDEV GA Registration'
+                  org: 'Tab 1: SysDEV Website',
+                  merch: 'Tab 2: Merch Site',
+                  assembly: 'Tab 3: GA Registration',
                 };
-                
+
                 return (
-                  <div key={siteId} className="space-y-2">
-                    <h5 className="font-bold text-slate-400 text-[10px] uppercase tracking-wider">{siteNames[siteId]}</h5>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div key={siteId} className="space-y-1.5">
+                    <h5 className="font-medium text-zinc-400 text-[11px] uppercase tracking-wider">
+                      {siteNames[siteId]}
+                    </h5>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       {siteBugs.map((bug) => (
-                        <div key={bug!.id} className="flex items-start gap-2 text-xs font-mono">
-                          <span className="text-slate-500 font-bold shrink-0">{bug!.id}.</span>
-                          <span className="text-slate-300">{bug!.title}</span>
+                        <div key={bug.id} className="flex items-start gap-2 text-xs font-mono">
+                          <span className="text-zinc-500 shrink-0">{bug.id}.</span>
+                          <span className="text-zinc-200">{bug.title}</span>
                         </div>
                       ))}
                     </div>
@@ -214,148 +300,151 @@ export const GithubIssueSimulator: React.FC<GithubIssueSimulatorProps> = ({
             </div>
           </div>
         )}
-        
-        {/* Collapsible Formatting Layout Guide (Copy & Paste Template) */}
-        <div className="bg-slate-950 border border-slate-800 rounded-2xl overflow-hidden shadow-sm">
-          <div className="p-4 bg-slate-900/80 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+
+        {/* Template Box */}
+        <div className="bg-zinc-900 border border-zinc-800 rounded-xl overflow-hidden">
+          <div className="px-4 py-3 border-b border-zinc-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <FileText className="w-4 h-4 text-sysdev-gold shrink-0" />
-              <h4 className="text-xs font-extrabold text-white font-sans tracking-wide">
-                Formatting Layout Guide (Copy & Paste Template)
-              </h4>
+              <h4 className="text-xs font-semibold text-white">Issue Description Template</h4>
             </div>
             <div className="flex items-center gap-2 self-end sm:self-auto">
               <button
                 type="button"
                 onClick={handleCopyTemplate}
-                className="px-3 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded text-[11px] font-mono font-bold transition flex items-center gap-1.5 border border-slate-700 cursor-pointer"
+                className="px-3 py-1 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 rounded-md text-xs font-medium transition flex items-center gap-1.5 border border-zinc-700 cursor-pointer"
               >
-                <Copy className="w-3.5 h-3.5 text-sysdev-gold" />
-                <span>Copy Template</span>
+                <Copy className="w-3.5 h-3.5" />
+                <span>Copy</span>
               </button>
               <button
                 type="button"
                 onClick={handleInsertTemplate}
-                className="px-3 py-1 bg-indigo-600 hover:bg-indigo-500 text-white rounded text-[11px] font-mono font-bold transition cursor-pointer"
+                className="px-3 py-1 bg-zinc-100 hover:bg-white text-zinc-900 rounded-md text-xs font-semibold transition cursor-pointer"
               >
                 Insert into Editor
               </button>
             </div>
           </div>
-          
+
           {copyFeedback && (
-            <div className="bg-emerald-950 text-emerald-300 px-4 py-1.5 text-xs font-mono flex items-center gap-1.5 border-b border-emerald-900">
+            <div className="bg-emerald-950/60 text-emerald-300 px-4 py-1.5 text-xs flex items-center gap-1.5 border-b border-emerald-900">
               <Check className="w-3.5 h-3.5" />
               <span>{copyFeedback}</span>
             </div>
           )}
 
-          <div className="p-4 font-mono text-xs text-slate-400 bg-black/40 max-h-48 overflow-y-auto leading-relaxed whitespace-pre-wrap">
-            {formattingGuideText}
-          </div>
+          <pre className="p-4 font-mono text-xs text-zinc-400 bg-zinc-950 max-h-48 overflow-y-auto leading-relaxed whitespace-pre-wrap">
+            {TICKET_TEMPLATE}
+          </pre>
         </div>
 
-        {/* GitHub Issue Drafting Form */}
-        <div className="bg-slate-950 border border-slate-800 rounded-2xl p-6 shadow-xl space-y-6">
-          
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-slate-800 pb-4 gap-4">
-            <div className="flex items-center gap-2">
-              <div className="w-3 h-3 rounded-full bg-emerald-500" />
-              <h2 className="text-base font-black text-white tracking-wide font-sans">
-                Open New Issue Ticket
-              </h2>
-            </div>
-            
-            <div className="flex items-center gap-2 bg-slate-900 p-1 rounded-lg border border-slate-800 font-mono text-xs w-full sm:w-auto">
+        {/* Issue Form */}
+        <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-5 sm:p-6 space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-zinc-800 pb-4 gap-3">
+            <h2 className="text-sm font-semibold text-white">
+              {editingId ? 'Edit Issue Ticket' : 'New Issue Ticket'}
+            </h2>
+
+            <div className="flex items-center gap-1 bg-zinc-950 p-1 rounded-lg border border-zinc-800 text-xs w-full sm:w-auto">
               <button
                 type="button"
                 onClick={() => setIsPreviewMode(false)}
-                className={`flex-1 sm:flex-none px-3 py-1 rounded transition ${!isPreviewMode ? 'bg-slate-800 text-white font-bold shadow-sm' : 'text-slate-400 hover:text-white'}`}
+                className={`flex-1 sm:flex-none px-3 py-1 rounded-md transition cursor-pointer ${
+                  !isPreviewMode
+                    ? 'bg-zinc-800 text-white font-medium'
+                    : 'text-zinc-400 hover:text-zinc-200'
+                }`}
               >
-                Write (Markdown)
+                Write
               </button>
               <button
                 type="button"
                 onClick={() => setIsPreviewMode(true)}
-                className={`flex-1 sm:flex-none px-3 py-1 rounded transition ${isPreviewMode ? 'bg-slate-800 text-white font-bold shadow-sm' : 'text-slate-400 hover:text-white'}`}
+                className={`flex-1 sm:flex-none px-3 py-1 rounded-md transition cursor-pointer ${
+                  isPreviewMode
+                    ? 'bg-zinc-800 text-white font-medium'
+                    : 'text-zinc-400 hover:text-zinc-200'
+                }`}
               >
-                Preview Ticket
+                Preview
               </button>
             </div>
           </div>
 
-          <form onSubmit={handleSubmitIssue} className="space-y-5">
-            
-            {/* Ticket Title Input */}
+          <form onSubmit={handleSubmitIssue} className="space-y-4">
             <div>
-              <label className="block text-xs font-mono font-bold text-slate-300 mb-1.5">
-                Issue Title <span className="text-rose-500">*</span>
+              <label className="block text-xs font-medium text-zinc-300 mb-1.5">
+                Issue Title <span className="text-rose-400">*</span>
               </label>
               <input
                 type="text"
                 value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder="e.g., Negative cart quantity underflow in Merch Store checkout"
-                className="w-full px-4 py-2.5 rounded-xl bg-slate-900 text-white font-sans text-xs sm:text-sm border border-slate-800 focus:outline-none focus:border-indigo-500 transition placeholder-slate-600 font-semibold"
+                onChange={(e) => {
+                  setTitle(e.target.value);
+                  setFormError(null);
+                }}
+                placeholder="e.g., Cart quantity allows negative values on Merch Site"
+                className="w-full px-3.5 py-2 rounded-lg bg-zinc-950 text-white text-sm border border-zinc-700 focus:outline-none focus:border-sysdev-gold transition placeholder-zinc-600"
               />
             </div>
 
-            {/* Description Body Input vs Preview Mode */}
             <div>
-              <label className="block text-xs font-mono font-bold text-slate-300 mb-1.5 flex items-center justify-between">
-                <span>Issue Body Description (Markdown) <span className="text-rose-500">*</span></span>
+              <label className="block text-xs font-medium text-zinc-300 mb-1.5">
+                Description (Markdown) <span className="text-rose-400">*</span>
               </label>
-              
+
               {!isPreviewMode ? (
                 <textarea
                   value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  rows={12}
-                  placeholder="Paste the formatting guide from the template box above, then describe your observed reproduction steps, expected vs actual behavior, and platform telemetry..."
-                  className="w-full p-4 rounded-xl bg-slate-900 text-slate-200 font-mono text-xs leading-relaxed border border-slate-800 focus:outline-none focus:border-indigo-500 transition placeholder-slate-600 resize-y"
+                  onChange={(e) => {
+                    setDescription(e.target.value);
+                    setFormError(null);
+                  }}
+                  rows={11}
+                  placeholder="Insert or paste the template above, then fill in reproduction steps, expected vs actual output, and environment details."
+                  className="w-full p-3.5 rounded-lg bg-zinc-950 text-zinc-200 font-mono text-xs leading-relaxed border border-zinc-700 focus:outline-none focus:border-sysdev-gold transition placeholder-zinc-600 resize-y"
                 />
               ) : (
-                <div className="p-4 rounded-xl bg-slate-900/90 border border-slate-800 font-sans text-xs text-slate-200 min-h-[280px] prose prose-invert prose-xs max-w-none space-y-3">
-                  <h3 className="font-extrabold text-sm text-white border-b border-slate-800 pb-2">{title || 'Untitled Ticket Draft'}</h3>
-                  <div className="whitespace-pre-wrap font-mono text-slate-300 text-xs leading-relaxed space-y-1">
-                    {description ? description.split('\n').map((line, i) => (
-                      line.startsWith('### ') ? (
-                        <h3 key={i} className="font-bold text-white text-sm mt-4 mb-2">{line.replace('### ', '')}</h3>
-                      ) : (
-                        <div key={i} className="min-h-[1em]">{line}</div>
-                      )
-                    )) : '*No issue description provided yet.*'}
-                  </div>
+                <div className="p-4 rounded-lg bg-zinc-950 border border-zinc-700 min-h-[240px] space-y-3">
+                  <h3 className="font-semibold text-sm text-white border-b border-zinc-800 pb-2">
+                    {title || 'Untitled Ticket'}
+                  </h3>
+                  {description.trim() ? (
+                    <MarkdownContent content={description} tone="dark" />
+                  ) : (
+                    <p className="text-xs text-zinc-500">No description written yet.</p>
+                  )}
                   {attachedFileName && (
-                    <div className="mt-4 p-3 bg-slate-950 border border-slate-800 rounded-lg font-mono text-xs flex items-center gap-2 text-emerald-400">
-                      <ImageIcon className="w-4 h-4 shrink-0" />
-                      <span>Attached Screenshot: {attachedFileName}</span>
+                    <div className="mt-3 p-2.5 bg-zinc-900 border border-zinc-800 rounded-lg font-mono text-xs flex items-center gap-2 text-zinc-300">
+                      <ImageIcon className="w-4 h-4 shrink-0 text-emerald-400" />
+                      <span>{attachedFileName}</span>
                     </div>
                   )}
                 </div>
               )}
             </div>
-            
-            {/* File Attachment Input (replaces dropdown) */}
+
             <div>
-              <label className="block text-xs font-mono font-bold text-slate-300 mb-1.5 flex items-center gap-1">
-                <Paperclip className="w-3.5 h-3.5" /> Attach Screenshot Evidence
+              <label className="block text-xs font-medium text-zinc-300 mb-1.5 flex items-center gap-1.5">
+                <Paperclip className="w-3.5 h-3.5" />
+                <span>Attach Screenshot</span>
               </label>
               <div className="relative">
                 <input
                   type="file"
                   accept="image/*"
                   onChange={handleFileChange}
-                  className="w-full text-xs text-slate-400 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-slate-800 file:text-slate-300 hover:file:bg-slate-700 cursor-pointer bg-slate-900 border border-slate-800 p-2 rounded-xl transition"
+                  className="w-full text-xs text-zinc-400 file:mr-3 file:py-1.5 file:px-3 file:rounded-md file:border-0 file:text-xs file:font-medium file:bg-zinc-800 file:text-zinc-200 hover:file:bg-zinc-700 cursor-pointer bg-zinc-950 border border-zinc-700 p-2 rounded-lg"
                 />
                 {attachedFileName && (
-                  <button 
+                  <button
                     type="button"
                     onClick={() => {
                       setAttachedFileName(null);
                       setAttachedFileDataUrl(null);
                     }}
-                    className="absolute right-4 top-1/2 -translate-y-1/2 text-xs text-rose-400 hover:text-rose-300 font-bold cursor-pointer"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-rose-400 hover:text-rose-300 font-medium cursor-pointer"
                   >
                     Remove
                   </button>
@@ -363,77 +452,83 @@ export const GithubIssueSimulator: React.FC<GithubIssueSimulatorProps> = ({
               </div>
             </div>
 
-            {/* Submit Action Bar */}
-            <div className="pt-2 border-t border-slate-800 flex flex-wrap items-center justify-between gap-3">
-              <span className="text-xs text-slate-400 font-sans">
-                Submitted issues are automatically bundled into your final exportable portfolio.
+            {formError && (
+              <div className="flex items-center gap-2 p-2.5 text-xs text-rose-300 bg-rose-950/40 border border-rose-900 rounded-lg">
+                <AlertCircle className="w-4 h-4 shrink-0" />
+                <span>{formError}</span>
+              </div>
+            )}
+
+            <div className="pt-3 border-t border-zinc-800 flex flex-wrap items-center justify-between gap-3">
+              <span className="text-xs text-zinc-400">
+                Drafted tickets are included in your printable final report.
               </span>
 
               <button
                 type="submit"
-                className="px-6 py-3 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl font-extrabold text-xs shadow-md hover:shadow-lg transition flex items-center gap-2 shrink-0 cursor-pointer"
+                className="px-5 py-2 bg-sysdev-gold hover:bg-sysdev-goldHover text-sysdev-dark rounded-lg font-semibold text-xs transition flex items-center gap-1.5 shrink-0 cursor-pointer"
               >
-                <Plus className="w-4 h-4 text-sysdev-gold" />
-                <span>Add Ticket</span>
+                <Plus className="w-4 h-4" />
+                <span>{editingId ? 'Save Changes' : 'Add Ticket'}</span>
               </button>
             </div>
-
           </form>
         </div>
 
-        {/* Submitted Issues Roster / Portfolio Summary */}
+        {/* Submitted Tickets */}
         {submittedIssues.length > 0 && (
-          <div className="bg-slate-950 border border-slate-800 rounded-2xl p-6 shadow-sm space-y-4 animate-in fade-in duration-300">
-            <h3 className="text-sm font-black text-white flex items-center justify-between font-sans border-b border-slate-800 pb-3">
-              <span>Submitted Tickets ({submittedIssues.length})</span>
+          <div className="bg-zinc-900 border border-zinc-800 rounded-xl p-5 sm:p-6 space-y-4">
+            <h3 className="text-sm font-semibold text-white border-b border-zinc-800 pb-3">
+              Submitted Tickets ({submittedIssues.length})
             </h3>
 
-            <div className="space-y-3 font-sans">
-              {submittedIssues.map((issue, idx) => (
-                <div key={idx} className="p-4 rounded-xl bg-slate-900 border border-slate-800/80 hover:border-slate-700 transition space-y-2">
+            <div className="space-y-3">
+              {submittedIssues.map((issue) => (
+                <div
+                  key={issue.id}
+                  className="p-4 rounded-lg bg-zinc-950 border border-zinc-800 space-y-3"
+                >
                   <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-center gap-2 pr-4">
+                    <div className="flex items-center gap-2 min-w-0">
                       <Check className="w-4 h-4 text-emerald-400 shrink-0" />
-                      <h4 className="font-extrabold text-xs sm:text-sm text-white line-clamp-1">{issue.title}</h4>
+                      <h4 className="font-semibold text-sm text-white truncate">{issue.title}</h4>
                     </div>
-                    <div className="flex items-center gap-2 shrink-0">
-                      <button type="button" onClick={() => handleEditIssue(issue)} className="p-1.5 text-slate-400 hover:text-indigo-400 transition" title="Edit Ticket">
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => handleEditIssue(issue)}
+                        className="p-1.5 text-zinc-400 hover:text-white transition cursor-pointer"
+                        title="Edit Ticket"
+                      >
                         <Edit2 className="w-3.5 h-3.5" />
                       </button>
-                      <button type="button" onClick={() => handleDeleteIssue(issue.bugId)} className="p-1.5 text-slate-400 hover:text-rose-400 transition" title="Delete Ticket">
+                      <button
+                        type="button"
+                        onClick={() => setPendingDeleteId(issue.id)}
+                        className="p-1.5 text-zinc-400 hover:text-rose-400 transition cursor-pointer"
+                        title="Delete Ticket"
+                      >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     </div>
                   </div>
 
-                  <div className="text-xs font-mono text-slate-400 bg-black/30 p-4 rounded-xl border border-slate-800/60">
-                    <div className="whitespace-pre-wrap space-y-1">
-                      {issue.markdownContent ? issue.markdownContent.split('\n').map((line, i) => (
-                        line.startsWith('### ') ? (
-                          <h4 key={i} className="font-bold text-white text-sm mt-3 mb-1 font-sans">{line.replace('### ', '')}</h4>
-                        ) : (
-                          <div key={i} className="min-h-[1em]">{line}</div>
-                        )
-                      )) : null}
-                    </div>
+                  <div className="bg-zinc-900 p-3.5 rounded-lg border border-zinc-800">
+                    <MarkdownContent content={issue.markdownContent} tone="dark" />
                   </div>
-                  {issue.attachmentDataUrl && (
-                     <div className="mt-2">
-                       <img src={issue.attachmentDataUrl} alt="Attached Screenshot" className="max-h-48 object-contain rounded-md border border-slate-700 shadow-sm" />
-                     </div>
-                  )}
 
-                  <div className="flex items-center justify-between gap-2 pt-1 font-mono text-[11px]">
-                    <span className="px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 font-bold">
-                      {issue.label}
-                    </span>
-                  </div>
+                  {issue.attachmentDataUrl && (
+                    <img
+                      src={issue.attachmentDataUrl}
+                      alt="Attached Screenshot"
+                      className="max-h-48 object-contain rounded-lg border border-zinc-700"
+                    />
+                  )}
                 </div>
               ))}
             </div>
           </div>
         )}
-
       </main>
     </div>
   );

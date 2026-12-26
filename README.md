@@ -4,99 +4,69 @@ SAMAHAN Systems Development | Ateneo de Davao University
 
 ## Overview
 
-The SysDEV QA Assessment Test is a web-based testing platform designed to evaluate Quality Assurance (QA) candidates for SAMAHAN Systems Development.
+A web-based QA screening app for SAMAHAN Systems Development applicants (A.Y. 2026–2027).
 
-The assessment consists of two main parts:
-1. **Interactive Sandbox**: Candidates explore three simulated web pages across different viewports (Desktop, Tablet, and Mobile) to discover 18 intentional software defects within a 15-minute time limit.
-2. **GitHub Issue Ticketing Simulator**: Candidates document 3 of their discovered bugs by drafting defect reports using a structured markdown template and attaching screenshots.
+The assessment has two parts:
+1. **Interactive Sandbox**: Explore three simulated sites across Desktop, Tablet (`768px`), and Mobile (`375px`) viewports to find 18 intentional defects within 15 minutes.
+2. **GitHub Issue Simulator**: Draft 3 bug reports using the provided Markdown template, attach screenshots, and export the final summary to PDF.
+
+Progress and the countdown timer persist in `localStorage` so an accidental refresh does not reset the session.
 
 ---
 
-## Features & Architecture
+## Features
 
-- **Simulated Web Applications**:
-  - **Tab 1: SysDEV Website**: Organizational landing page with layout and responsive defects.
-  - **Tab 2: SysDEV Merch Site**: E-commerce shop with logic, pricing, and cart state defects.
-  - **Tab 3: SysDEV GA Registration**: Registration portal with validation and state management defects.
-- **Viewport Simulation**: Viewport toggle controls for Desktop (full width), Tablet (768px), and Mobile (375px).
-- **Bug Discovery**: Right-click context menu mechanism to report observed defects.
-- **Issue Simulator**: Interactive ticket creation tool with markdown preview, header parsing, image attachment support, and edit/delete capabilities.
-- **Assessment Summary**: Score breakdown, duration tracking, and exportable summary.
+- **Simulated Sites**:
+  - **Tab 1: SysDEV Website** (`src/components/sites/SysDEVOrgPage.tsx`) — org landing page with working navigation drawer, section scrolling, and workshop search.
+  - **Tab 2: Merch Site** (`src/components/sites/SysDEVMerchSite.tsx`) — catalog and cart calculator with inline feedback.
+  - **Tab 3: GA Registration** (`src/components/sites/SysDEVAssemblyForm.tsx`) — event registration form with working reset and role dropdowns.
+- **Viewport Switcher**: Desktop (full width), Tablet (`768px`), and Mobile (`375px`).
+- **Right-Click Reporting**: Context menu to log defects directly on elements after reproducing them.
+- **Issue Simulator**: Markdown editor with template copy/insert, safe formatted preview, screenshot attachments, edit/delete, and unique ticket IDs.
+- **Final Report**: Score breakdown (base, speed bonus, and +100 full sweep), per-site bug list, rendered tickets, and print-to-PDF layout.
 
 ---
 
 ## Bug Registry (Answer Key)
 
-Below is the catalog of all 18 intentional defects across the three environments:
-
 ### Tab 1: SysDEV Website
 | ID | Bug Title | Category | Description |
 |---|---|---|---|
-| 1 | External Link Redirects to Wrong Destination | Validation / State | "View Full Calendar" link redirects to linkedin.com instead of an internal/external calendar. |
-| 2 | Mobile Viewport Drawer Navigation Occluding Search Input | Layout / CSS | In Mobile view, the hamburger menu button overlaps the search input field. |
-| 3 | Clipped Workshop Feature Card Title Text | Layout / CSS | Workshop title text is cut off vertically due to fixed container height and overflow settings. |
-| 4 | Off-Grid Executive Board Officer Card Spill | Layout / CSS | The 3rd officer card has hardcoded margins forcing it to overlap the 4th card. |
-| 5 | Newsletter Accepts Non-Institutional Email | Validation / State | Newsletter subscribe field accepts personal emails (e.g., @gmail.com) instead of requiring @addu.edu.ph. |
-| 6 | Distorted Community Showcase Photograph Aspect Ratio | Layout / CSS | Community photo is stretched out of aspect ratio due to missing object-fit styling. |
+| 1 | Calendar Link Redirects to LinkedIn | Validation / State | "View Full Calendar" opens linkedin.com instead of an events calendar. |
+| 2 | Mobile Menu Button Overlaps Search Input | Layout / CSS | In Mobile view, the hamburger button sits on top of the search input. |
+| 3 | Clipped Workshop Card Title | Layout / CSS | Multi-line workshop title is trapped in a fixed-height container with hidden overflow. |
+| 4 | Officer Card Overlaps Adjacent Column | Layout / CSS | The 3rd officer card (Gabriel Lim) spills over the 4th card on Desktop and Tablet. |
+| 5 | Newsletter Accepts Non-AdDU Email | Validation / State | Newsletter form accepts personal emails instead of requiring `@addu.edu.ph`. |
+| 6 | Stretched Hero Community Photo | Layout / CSS | Hero photo uses a fixed height without `object-fit: cover`. |
 
-### Tab 2: SysDEV Merch Site
+### Tab 2: Merch Site
 | ID | Bug Title | Category | Description |
 |---|---|---|---|
-| 7 | Shopping Cart Quantity Negative Underflow | Logic / Calculation | Decrementing item quantity below 0 allows negative values and reduces subtotal incorrectly. |
-| 8 | Inverted Promo Voucher Calculation (SYSDEV50) | Logic / Calculation | Applying code SYSDEV50 adds ₱50 to the total instead of deducting it. |
-| 9 | Product Image Mismatch for Lanyard Item | Layout / CSS | The product card for the Woven Lanyard displays an image of a wallet instead of a lanyard. |
-| 10 | Defiant Free Shipping Policy Threshold | Logic / Calculation | Shipping fee of ₱150 is charged even when the order subtotal exceeds ₱1,500. |
-| 11 | Option Selection Price Extra-Zero Decimal Slip | Logic / Calculation | Selecting the custom embroidery option increases Varsity Jacket price to ₱12,000. |
-| 12 | Navbar Cart Badge Count Desync (+3 Jump on Single Add) | Logic / Calculation | Adding 1 item increments the navbar cart badge count by +3. |
+| 7 | Cart Quantity Allows Negative Values | Logic / Calculation | Varsity Jacket decrement button allows negative quantities and lowers the subtotal. |
+| 8 | Promo Code SYSDEV50 Adds ₱50 Instead of Deducting | Logic / Calculation | Applying `SYSDEV50` adds `+₱50.00` instead of subtracting it. |
+| 9 | Wrong Product Image for Lanyard | Layout / CSS | Woven Lanyard card displays a wallet photo. |
+| 10 | Free Shipping Threshold Not Applied | Logic / Calculation | ₱150.00 delivery fee stays charged even when subtotal exceeds ₱1,500.00. |
+| 11 | Embroidery Option Price Extra-Zero Error | Logic / Calculation | Selecting custom embroidery changes Varsity Jacket unit price to ₱12,000.00. |
+| 12 | Cart Badge Jumps by +3 on Lanyard Add | Logic / Calculation | Clicking "Add to Cart" on the lanyard increments the navbar badge by +3. |
 
-### Tab 3: SysDEV GA Registration
+### Tab 3: GA Registration
 | ID | Bug Title | Category | Description |
 |---|---|---|---|
-| 13 | Role Filter Logic Failure | Logic / Calculation | Selecting "Non-Developer Role" still displays Developer roles in the dependent dropdown. |
-| 14 | Invalid AdDU 6-Digit Student ID & Alphanumeric Acceptance | Validation / State | Student ID field accepts non-numeric characters and strings of invalid lengths. |
-| 15 | Mobile Header Text Overflow Layout Issue | Layout / CSS | In Mobile view, header text does not wrap and overflows off-screen. |
-| 16 | Mandatory Student Consent Bypass | Validation / State | Form submits successfully even when mandatory consent checkbox is left unchecked. |
-| 17 | Fake Emails Match Validation Indicator | Validation / State | "Emails match!" indicator appears whenever both email inputs contain text, regardless of whether they actually match. |
-| 18 | Dropdown Chevron Missing Right Spacing Padding | Layout / CSS | Dropdown chevrons sit flush against the right edge of select inputs due to missing padding. |
+| 13 | Non-Developer Filter Includes Developer Roles | Logic / Calculation | Selecting "Non-Developer Role" still lists Developer roles in Specific Role. |
+| 14 | Student ID Accepts Invalid Format | Validation / State | Checking Student ID accepts non-numeric values or wrong digit counts. |
+| 15 | Mobile Header Tag Row Overflows | Layout / CSS | In Mobile view, the header badge and location row disables wrapping and overflows. |
+| 16 | Form Submits Without Required Consent | Validation / State | Form submits with a confirmation banner even when required consent is unchecked. |
+| 17 | Emails Match Indicator Ignores Mismatch | Validation / State | "Emails match!" shows after blur whenever both inputs are non-empty, even if mismatched. |
+| 18 | Dropdown Chevron Missing Right Padding | Layout / CSS | Select dropdown chevrons sit flush against the right edge of the input. |
 
 ---
 
-## Tech Stack & Setup
+## Development
 
-### Requirements
-- Node.js 18+
-- npm
+Requirements: Node.js 18+ and npm.
 
-### Development Commands
-- Install dependencies: `npm install`
-- Start development server: `npm run dev`
-- Build for production: `npm run build`
-
----
-
-## Ticket Description Template
-
-The GitHub Issue Simulator provides the following template structure for ticket reporting:
-
-```markdown
-### Type
-[Specify: Bug, UI/UX Problem, Accessibility Issue, Feature Request, etc.]
-
-### Page/Section
-[Specify which tab and exactly which part of the page this was found]
-
-### Detailed Bug Description
-[Describe what occurs vs what is expected to occur in the simulated application]
-
-### Step-by-Step Reproduction Procedure
-1. Navigate to Tab: [SysDEV Org Page / Merch Site / General Assembly]
-2. Perform test action: [e.g., Click 'Add to Cart' or select 1st Year dropdown]
-3. Observe software defect: [Describe exact incorrect feedback]
-
-### Expected Output vs. Actual Output
-- Expected Output: [Correct standard behavior]
-- Actual Output: [Observed system error]
-
-### Environment
-- OS / Browser: Windows / Chrome (or Mobile / Firefox)
-```
+- Install: `npm install`
+- Dev server: `npm run dev`
+- Typecheck: `npx tsc --noEmit`
+- Build: `npm run build`
+- Deploy (GitHub Pages): `npm run deploy`

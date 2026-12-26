@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { AlertCircle, X } from 'lucide-react';
+import { Flag, X } from 'lucide-react';
 
 export interface ContextMenuTarget {
   x: number;
@@ -41,18 +41,17 @@ export const InspectContextMenu: React.FC<InspectContextMenuProps> = ({
 
   if (!target) return null;
 
-  // Prevent menu from going off-screen
-  const menuX = Math.min(target.x, window.innerWidth - 220);
-  const menuY = Math.min(target.y, window.innerHeight - 150);
+  const menuX = Math.max(8, Math.min(target.x, window.innerWidth - 208));
+  const menuY = Math.max(8, Math.min(target.y, window.innerHeight - 108));
 
   return (
     <div
-      className="fixed z-[9999] bg-slate-950 border border-slate-800 rounded-xl shadow-2xl overflow-hidden w-[220px] animate-in zoom-in-95 duration-100"
+      className="fixed z-[9999] bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-700 rounded-lg shadow-lg overflow-hidden w-[200px]"
       style={{ top: menuY, left: menuX }}
       onContextMenu={(e) => e.preventDefault()}
       onClick={(e) => e.stopPropagation()}
     >
-      <div className="p-2 flex flex-col gap-1">
+      <div className="p-1.5 flex flex-col gap-1">
         <button
           onClick={() => {
             if (target.isBug && target.bugId) {
@@ -62,17 +61,17 @@ export const InspectContextMenu: React.FC<InspectContextMenuProps> = ({
             }
             onClose();
           }}
-          className="w-full px-3 py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-sm transition active:scale-95"
+          className="w-full px-3 py-2 rounded-md bg-sysdev-navy hover:bg-sysdev-blue text-white dark:bg-sysdev-gold dark:text-sysdev-dark dark:hover:bg-sysdev-goldHover font-semibold text-xs flex items-center gap-2 transition cursor-pointer"
         >
-          <AlertCircle className="w-4 h-4 text-sysdev-gold" />
-          <span>Report Defect Here</span>
+          <Flag className="w-3.5 h-3.5 shrink-0" />
+          <span>Report Defect</span>
         </button>
-        
+
         <button
           onClick={onClose}
-          className="w-full px-3 py-2 rounded-lg hover:bg-slate-900 text-slate-400 hover:text-slate-200 font-semibold text-xs flex items-center justify-center gap-2 transition"
+          className="w-full px-3 py-1.5 rounded-md hover:bg-slate-100 dark:hover:bg-zinc-800 text-slate-600 dark:text-zinc-400 font-medium text-xs flex items-center gap-2 transition cursor-pointer"
         >
-          <X className="w-3.5 h-3.5" />
+          <X className="w-3.5 h-3.5 shrink-0" />
           <span>Cancel</span>
         </button>
       </div>
