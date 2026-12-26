@@ -28,33 +28,43 @@ export const FinalReport: React.FC<FinalReportProps> = ({
   onRestart,
 }) => {
   const discoveredCount = discoveredBugIds.length;
-  const totalSecondsUsed = Math.max(0, 900 - timeRemaining);
+  const totalSecondsUsed = Math.max(0, 1800 - timeRemaining);
   const minutesSpent = Math.floor(totalSecondsUsed / 60);
   const secondsSpent = totalSecondsUsed % 60;
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-zinc-950 font-sans text-slate-900 dark:text-zinc-100 py-10 px-4 sm:px-8 print:bg-white print:py-0 print:px-0 print:text-black">
       <div className="max-w-4xl mx-auto space-y-6 print:space-y-4">
-        {/* Control Bar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-zinc-900 p-4 rounded-xl border border-slate-200 dark:border-zinc-800 print:hidden">
-          <span className="text-xs font-semibold text-slate-600 dark:text-zinc-300">
-            Assessment Summary · {minutesSpent}m {secondsSpent}s elapsed
-          </span>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => window.print()}
-              className="py-2 px-4 rounded-lg bg-sysdev-navy hover:bg-sysdev-blue text-white font-semibold text-xs transition flex items-center gap-1.5 cursor-pointer"
-            >
-              <Printer className="w-3.5 h-3.5" />
-              <span>Print / Export PDF</span>
-            </button>
-            <button
-              onClick={onRestart}
-              className="py-2 px-4 rounded-lg bg-white dark:bg-zinc-800 border border-slate-300 dark:border-zinc-700 text-slate-700 dark:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-700 font-medium text-xs transition flex items-center gap-1.5 cursor-pointer"
-            >
-              <RefreshCw className="w-3.5 h-3.5" />
-              <span>Restart</span>
-            </button>
+        {/* Submission instructions (hidden in PDF export) */}
+        <div className="bg-white dark:bg-zinc-900 p-5 rounded-xl border border-slate-200 dark:border-zinc-800 space-y-3 print:hidden">
+          <div className="space-y-1">
+            <h2 className="text-sm font-bold text-slate-900 dark:text-white">
+              Thanks for completing the assessment!
+            </h2>
+            <p className="text-xs text-slate-600 dark:text-zinc-400 leading-relaxed">
+              Click <strong>Print / Export PDF</strong> below, choose <strong>Save as PDF</strong> as the destination, and upload the exported file to the Google Forms link provided in your application instructions.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-200 dark:border-zinc-800">
+            <span className="text-xs font-medium text-slate-500 dark:text-zinc-400">
+              Time used: {minutesSpent}m {secondsSpent}s
+            </span>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => window.print()}
+                className="py-2 px-4 rounded-lg bg-sysdev-navy hover:bg-sysdev-blue text-white font-semibold text-xs transition flex items-center gap-1.5 cursor-pointer"
+              >
+                <Printer className="w-3.5 h-3.5" />
+                <span>Print / Export PDF</span>
+              </button>
+              <button
+                onClick={onRestart}
+                className="py-2 px-4 rounded-lg bg-white dark:bg-zinc-800 border border-slate-300 dark:border-zinc-700 text-slate-700 dark:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-700 font-medium text-xs transition flex items-center gap-1.5 cursor-pointer"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                <span>Restart</span>
+              </button>
+            </div>
           </div>
         </div>
 
@@ -67,28 +77,24 @@ export const FinalReport: React.FC<FinalReportProps> = ({
               className="w-full h-full object-cover"
             />
           </div>
-          <p className="text-[11px] font-semibold tracking-wider text-slate-500 dark:text-zinc-400 uppercase">
-            SAMAHAN Systems Development · Ateneo de Davao University
-          </p>
-          <h1 className="text-2xl font-bold text-slate-950 dark:text-white mt-2 tracking-tight">
-            QA Tester Assessment Summary
+          <h1 className="text-2xl font-bold text-slate-950 dark:text-white tracking-tight">
+            QA Assessment Summary
           </h1>
+          <p className="text-sm text-slate-600 dark:text-zinc-400 mt-1">
+            SAMAHAN Systems Development, Ateneo de Davao University
+          </p>
 
-          <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-4 text-left max-w-xl mx-auto border-t border-slate-200 dark:border-zinc-800 pt-5 text-xs">
-            <div>
-              <span className="text-[10px] text-slate-400 uppercase font-semibold block">
-                Candidate
-              </span>
-              <span className="font-semibold text-slate-900 dark:text-white text-sm">
+          <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-3 text-left max-w-xl mx-auto border-t border-slate-200 dark:border-zinc-800 pt-5 text-xs">
+            <p className="text-slate-700 dark:text-zinc-300">
+              <span className="text-slate-500 dark:text-zinc-400 font-medium">Name:</span>{' '}
+              <span className="font-semibold text-slate-900 dark:text-white">
                 {candidate.fullName}
               </span>
-            </div>
-            <div className="sm:text-right">
-              <span className="text-[10px] text-slate-400 uppercase font-semibold block">
-                Email
-              </span>
-              <span className="font-mono text-slate-700 dark:text-zinc-300">{candidate.email}</span>
-            </div>
+            </p>
+            <p className="text-slate-700 dark:text-zinc-300 sm:text-right">
+              <span className="text-slate-500 dark:text-zinc-400 font-medium">Email:</span>{' '}
+              <span className="font-mono text-slate-900 dark:text-white">{candidate.email}</span>
+            </p>
           </div>
         </div>
 
@@ -188,14 +194,9 @@ export const FinalReport: React.FC<FinalReportProps> = ({
                   key={issue.id}
                   className="p-4 bg-slate-50 dark:bg-zinc-950 rounded-lg border border-slate-200 dark:border-zinc-800 space-y-3 print:break-inside-avoid"
                 >
-                  <div className="flex items-start justify-between gap-3">
-                    <h3 className="font-semibold text-sm text-slate-900 dark:text-white">
-                      {issue.title}
-                    </h3>
-                    <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-200 dark:bg-zinc-800 text-slate-700 dark:text-zinc-300 shrink-0">
-                      {issue.label}
-                    </span>
-                  </div>
+                  <h3 className="font-semibold text-sm text-slate-900 dark:text-white">
+                    {issue.title}
+                  </h3>
 
                   <MarkdownContent content={issue.markdownContent} tone="adaptive" />
 

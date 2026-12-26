@@ -1,6 +1,6 @@
 import React from 'react';
 import { ToastMessage } from '../types/assessment';
-import { AlertTriangle, Info, X, CheckCircle2 } from 'lucide-react';
+import { Info, X, CheckCircle2 } from 'lucide-react';
 
 interface ToastContainerProps {
   toasts: ToastMessage[];
@@ -29,11 +29,6 @@ export const ToastContainer: React.FC<ToastContainerProps> = ({ toasts, onDismis
           icon = <CheckCircle2 className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />;
           badgeClass = 'bg-amber-900 text-amber-200';
           barColor = 'bg-amber-400';
-        } else if (toast.type === 'misclick') {
-          styleClass = 'bg-rose-950 text-rose-50 border-rose-700';
-          icon = <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />;
-          badgeClass = 'bg-rose-900 text-rose-200';
-          barColor = 'bg-rose-400';
         }
 
         return (

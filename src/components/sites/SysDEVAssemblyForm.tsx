@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Check, ChevronDown } from 'lucide-react';
+import { Check, ChevronDown, MapPin, Calendar, Clock } from 'lucide-react';
 import { ViewportMode } from '../../types/assessment';
 
 interface SysDEVAssemblyFormProps {
@@ -20,8 +20,10 @@ export const SysDEVAssemblyForm: React.FC<SysDEVAssemblyFormProps> = ({
   const [isStudentIdChecked, setIsStudentIdChecked] = useState<boolean>(false);
   const [course, setCourse] = useState<string>('');
   const [memberRole, setMemberRole] = useState<string>('Developer Role');
-  const [specificRole, setSpecificRole] = useState<string>('Frontend Developer');
+  const [specificRole, setSpecificRole] = useState<string>('');
+  const [hasOpenedSpecificRole, setHasOpenedSpecificRole] = useState<boolean>(false);
   const [email, setEmail] = useState<string>('');
+  const [emailBlurred, setEmailBlurred] = useState<boolean>(false);
   const [confirmEmail, setConfirmEmail] = useState<string>('');
   const [confirmEmailBlurred, setConfirmEmailBlurred] = useState<boolean>(false);
   const [yearLevel, setYearLevel] = useState<string>('1st Year');
@@ -41,14 +43,19 @@ export const SysDEVAssemblyForm: React.FC<SysDEVAssemblyFormProps> = ({
 
   const isBugDiscovered = (id: number) => discoveredBugIds.includes(id);
 
+  const isValidEmail = (val: string) =>
+    /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(val.trim());
+
   const handleReset = () => {
     setFullName('');
     setStudentId('');
     setIsStudentIdChecked(false);
     setCourse('');
     setMemberRole('Developer Role');
-    setSpecificRole('Frontend Developer');
+    setSpecificRole('');
+    setHasOpenedSpecificRole(false);
     setEmail('');
+    setEmailBlurred(false);
     setConfirmEmail('');
     setConfirmEmailBlurred(false);
     setYearLevel('1st Year');
@@ -61,7 +68,12 @@ export const SysDEVAssemblyForm: React.FC<SysDEVAssemblyFormProps> = ({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setResetNotice(false);
-    // Bug #16 & #17: Allows submitting without consent and with mismatched emails.
+    if (!isValidEmail(email) || !isValidEmail(confirmEmail)) {
+      setEmailBlurred(true);
+      setConfirmEmailBlurred(true);
+      return;
+    }
+    // Bug #16 & #17: Allows submitting without consent and with mismatched valid emails.
     setSubmissionStatus(
       'Registration confirmed. Your slot is reserved for the General Assembly at Finster Auditorium.'
     );
@@ -120,32 +132,41 @@ export const SysDEVAssemblyForm: React.FC<SysDEVAssemblyFormProps> = ({
         }`}
       >
         <div className="max-w-4xl mx-auto">
-          {/* Bug #15: Disables wrapping in mobile view, causing horizontal overflow */}
-          <div
-            onContextMenu={(e) => {
-              if (viewportMode === 'mobile') {
-                handleContextMenu(e, true, 'Mobile Header Tag Row Overflows', 15);
-              } else {
-                handleContextMenu(e, false, 'Assembly Header Tags');
-              }
-            }}
-            className={`flex items-center gap-2 ${
-              viewportMode === 'mobile'
-                ? 'whitespace-nowrap flex-nowrap'
-                : 'flex-wrap sm:whitespace-normal'
-            } ${viewportMode === 'mobile' && isBugDiscovered(15) ? 'bug-discovered overflow-hidden' : ''}`}
-          >
-            <span className="text-[11px] font-mono px-2.5 py-0.5 rounded-full bg-sysdev-gold text-sysdev-dark font-bold uppercase tracking-wider shrink-0">
-              Annual Student Gathering
-            </span>
-            <span className="text-xs font-mono text-slate-300">Finster Auditorium, AdDU</span>
-          </div>
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-white mt-2.5">
+          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-white">
             SAMAHAN SysDEV 2026 General Assembly
           </h1>
           <p className="text-xs text-slate-300 mt-1">
             Registration form for all SAMAHAN Systems Development members.
           </p>
+
+          {/* Bug #15: Disables wrapping in mobile view, causing horizontal overflow */}
+          <div
+            onContextMenu={(e) => {
+              if (viewportMode === 'mobile') {
+                handleContextMenu(e, true, 'Mobile Header Event Details Row Overflows', 15);
+              } else {
+                handleContextMenu(e, false, 'Event Details Row');
+              }
+            }}
+            className={`mt-3.5 pt-3.5 border-t border-white/15 flex items-center gap-4 text-xs text-slate-200 ${
+              viewportMode === 'mobile'
+                ? 'whitespace-nowrap flex-nowrap'
+                : 'flex-wrap sm:whitespace-normal'
+            } ${viewportMode === 'mobile' && isBugDiscovered(15) ? 'bug-discovered overflow-hidden' : ''}`}
+          >
+            <span className="inline-flex items-center gap-1.5 shrink-0">
+              <MapPin className="w-3.5 h-3.5 text-sysdev-gold shrink-0" />
+              <span>Finster Auditorium, AdDU</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5 shrink-0">
+              <Calendar className="w-3.5 h-3.5 text-sysdev-gold shrink-0" />
+              <span>January 24, 2026</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5 shrink-0">
+              <Clock className="w-3.5 h-3.5 text-sysdev-gold shrink-0" />
+              <span>1:00 PM - 5:00 PM</span>
+            </span>
+          </div>
         </div>
       </header>
 
@@ -228,10 +249,21 @@ export const SysDEVAssemblyForm: React.FC<SysDEVAssemblyFormProps> = ({
                     )}
                   </button>
                 </div>
-                <p className="text-[11px] text-slate-400 mt-1 font-mono">
+                <p
+                  onContextMenu={(e) => {
+                    const isInvalidId = !/^\d{6}$/.test(studentId) && studentId.length > 0;
+                    const isBug = isInvalidId && isStudentIdChecked;
+                    if (isBug) {
+                      handleContextMenu(e, true, 'Student ID Accepts Invalid Format', 14);
+                    } else {
+                      handleContextMenu(e, false, 'Student ID Validation Message');
+                    }
+                  }}
+                  className="text-[11px] text-slate-400 mt-1 font-mono"
+                >
                   {isStudentIdChecked ? (
                     <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
-                      Valid format accepted!
+                      Student ID accepted.
                     </span>
                   ) : (
                     'Format: 6 numeric digits (e.g., 123456).'
@@ -291,6 +323,24 @@ export const SysDEVAssemblyForm: React.FC<SysDEVAssemblyFormProps> = ({
               </p>
             </div>
 
+            <div className="p-3.5 rounded-lg bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800 text-[11px] text-slate-600 dark:text-zinc-400 space-y-1.5">
+              <p className="font-semibold text-slate-800 dark:text-zinc-200">
+                SAMAHAN Systems Development Roles
+              </p>
+              <p>
+                <span className="font-medium text-slate-700 dark:text-zinc-300">Developer:</span>{' '}
+                Frontend Developer, Backend Developer, Full Stack Developer, UI/UX Engineer, DevOps Engineer
+              </p>
+              <p>
+                <span className="font-medium text-slate-700 dark:text-zinc-300">Non-Developer:</span>{' '}
+                Project Manager, Quality Assurance Tester
+              </p>
+              <p>
+                <span className="font-medium text-slate-700 dark:text-zinc-300">Creative:</span>{' '}
+                Graphic Designer, Content Writer
+              </p>
+            </div>
+
             <div
               className={`grid gap-4 ${
                 viewportMode === 'mobile' ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2'
@@ -304,15 +354,9 @@ export const SysDEVAssemblyForm: React.FC<SysDEVAssemblyFormProps> = ({
                   <select
                     value={memberRole}
                     onChange={(e) => {
-                      const next = e.target.value;
-                      setMemberRole(next);
-                      setSpecificRole(
-                        next === 'Developer Role'
-                          ? 'Frontend Developer'
-                          : next === 'Non-Developer Role'
-                          ? 'Project Manager'
-                          : 'Graphic Designer'
-                      );
+                      setMemberRole(e.target.value);
+                      setSpecificRole('');
+                      setHasOpenedSpecificRole(false);
                     }}
                     onContextMenu={(e) => handleSelectContextMenu(e, 'Member Role Dropdown')}
                     className={`w-full appearance-none pl-3 pr-6 py-2 rounded-lg bg-slate-50 dark:bg-zinc-950 border border-slate-300 dark:border-zinc-700 text-xs text-slate-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-sysdev-navy transition cursor-pointer ${
@@ -335,14 +379,37 @@ export const SysDEVAssemblyForm: React.FC<SysDEVAssemblyFormProps> = ({
                 <div className="relative">
                   <select
                     value={specificRole}
-                    onChange={(e) => setSpecificRole(e.target.value)}
+                    onMouseDown={(e) => {
+                      if (e.button === 0) setHasOpenedSpecificRole(true);
+                    }}
+                    onKeyDown={(e) => {
+                      if (
+                        e.key === 'Enter' ||
+                        e.key === ' ' ||
+                        e.key === 'ArrowDown' ||
+                        e.key === 'ArrowUp'
+                      ) {
+                        setHasOpenedSpecificRole(true);
+                      }
+                    }}
+                    onChange={(e) => {
+                      setSpecificRole(e.target.value);
+                      setHasOpenedSpecificRole(true);
+                    }}
                     onContextMenu={(e) =>
-                      handleSelectContextMenu(e, 'Specific Role Dropdown', () => ({
-                        isBug: memberRole === 'Non-Developer Role',
-                        title: 'Non-Developer Filter Includes Developer Roles',
-                        bugId: memberRole === 'Non-Developer Role' ? 13 : undefined,
-                      }))
+                      handleSelectContextMenu(e, 'Specific Role Dropdown', () => {
+                        const isBug13 =
+                          memberRole === 'Non-Developer Role' && hasOpenedSpecificRole;
+                        return {
+                          isBug: isBug13,
+                          title: isBug13
+                            ? 'Non-Developer Filter Includes Developer Roles'
+                            : 'Specific Role Dropdown',
+                          bugId: isBug13 ? 13 : undefined,
+                        };
+                      })
                     }
+                    required
                     className={`w-full appearance-none pl-3 pr-6 py-2 rounded-lg bg-slate-50 dark:bg-zinc-950 border border-slate-300 dark:border-zinc-700 text-xs text-slate-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-sysdev-navy transition cursor-pointer ${
                       (memberRole === 'Non-Developer Role' && isBugDiscovered(13)) ||
                       isBugDiscovered(18)
@@ -350,6 +417,9 @@ export const SysDEVAssemblyForm: React.FC<SysDEVAssemblyFormProps> = ({
                         : ''
                     }`}
                   >
+                    <option value="" disabled>
+                      Select specific role...
+                    </option>
                     {getSpecificRoleOptions().map((opt) => (
                       <option key={opt} value={opt}>
                         {opt}
@@ -366,7 +436,7 @@ export const SysDEVAssemblyForm: React.FC<SysDEVAssemblyFormProps> = ({
           <div className="space-y-4">
             <div className="border-b border-slate-200 dark:border-zinc-800 pb-2">
               <h3 className="font-semibold text-xs text-slate-900 dark:text-white uppercase tracking-wider">
-                3. Institutional Email Verification
+                3. Email Verification
               </h3>
               <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
                 Enter and confirm your Ateneo de Davao address (
@@ -384,23 +454,32 @@ export const SysDEVAssemblyForm: React.FC<SysDEVAssemblyFormProps> = ({
             >
               <div>
                 <label className="block text-xs font-medium text-slate-700 dark:text-zinc-300 mb-1.5">
-                  AdDU Institutional Email <span className="text-rose-500">*</span>
+                  AdDU Email <span className="text-rose-500">*</span>
                 </label>
                 <input
                   type="email"
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    setEmailBlurred(false);
+                  }}
+                  onBlur={() => setEmailBlurred(true)}
                   onContextMenu={(e) => handleContextMenu(e, false, 'Primary Email Input')}
                   placeholder="name@addu.edu.ph"
                   className="w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-zinc-950 border border-slate-300 dark:border-zinc-700 text-xs font-mono text-slate-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-sysdev-navy transition"
                   required
                 />
+                {emailBlurred && email.trim() !== '' && !isValidEmail(email) && (
+                  <p className="mt-1.5 text-[11px] text-rose-600 dark:text-rose-400 font-medium">
+                    Please enter a valid email address.
+                  </p>
+                )}
               </div>
 
-              {/* Bug #17: Displays "Emails match!" unconditionally after blur */}
+              {/* Bug #17: Displays "Emails match!" unconditionally after blur for valid emails */}
               <div>
                 <label className="block text-xs font-medium text-slate-700 dark:text-zinc-300 mb-1.5">
-                  Confirm AdDU Institutional Email <span className="text-rose-500">*</span>
+                  Confirm AdDU Email <span className="text-rose-500">*</span>
                 </label>
                 <input
                   type="email"
@@ -410,27 +489,49 @@ export const SysDEVAssemblyForm: React.FC<SysDEVAssemblyFormProps> = ({
                     setConfirmEmailBlurred(false);
                   }}
                   onBlur={() => setConfirmEmailBlurred(true)}
-                  onContextMenu={(e) => handleContextMenu(e, false, 'Confirm Email Input')}
+                  onContextMenu={(e) => {
+                    const isBug17 =
+                      confirmEmailBlurred &&
+                      isValidEmail(email) &&
+                      isValidEmail(confirmEmail) &&
+                      email.trim() !== confirmEmail.trim();
+                    handleContextMenu(
+                      e,
+                      isBug17,
+                      isBug17
+                        ? 'Emails Match Indicator Ignores Mismatch'
+                        : 'Confirm Email Input',
+                      isBug17 ? 17 : undefined
+                    );
+                  }}
                   placeholder="name@addu.edu.ph"
                   className={`w-full px-3 py-2 rounded-lg bg-slate-50 dark:bg-zinc-950 border border-slate-300 dark:border-zinc-700 text-xs font-mono text-slate-900 dark:text-zinc-100 focus:outline-none focus:ring-1 focus:ring-sysdev-navy transition ${
                     isBugDiscovered(17) ? 'bug-discovered' : ''
                   }`}
                   required
                 />
-                {email && confirmEmail && confirmEmailBlurred && (
-                  <p
-                    onContextMenu={(e) =>
-                      handleContextMenu(
-                        e,
-                        email !== confirmEmail,
-                        'Emails Match Indicator Ignores Mismatch',
-                        email !== confirmEmail ? 17 : undefined
-                      )
-                    }
-                    className="mt-1.5 text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold cursor-pointer w-max"
-                  >
-                    Emails match!
+                {confirmEmailBlurred && confirmEmail.trim() !== '' && !isValidEmail(confirmEmail) ? (
+                  <p className="mt-1.5 text-[11px] text-rose-600 dark:text-rose-400 font-medium">
+                    Please enter a valid email address.
                   </p>
+                ) : (
+                  confirmEmailBlurred &&
+                  isValidEmail(email) &&
+                  isValidEmail(confirmEmail) && (
+                    <p
+                      onContextMenu={(e) =>
+                        handleContextMenu(
+                          e,
+                          email.trim() !== confirmEmail.trim(),
+                          'Emails Match Indicator Ignores Mismatch',
+                          email.trim() !== confirmEmail.trim() ? 17 : undefined
+                        )
+                      }
+                      className="mt-1.5 text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold cursor-pointer w-max"
+                    >
+                      Emails match!
+                    </p>
+                  )
                 )}
               </div>
             </div>
@@ -441,6 +542,17 @@ export const SysDEVAssemblyForm: React.FC<SysDEVAssemblyFormProps> = ({
             {/* Bug #16: Required consent checkbox is not enforced on submit */}
             <div
               onClick={() => setConsentChecked((prev) => !prev)}
+              onContextMenu={(e) => {
+                const isBug16 = Boolean(submissionStatus) && !consentChecked;
+                handleContextMenu(
+                  e,
+                  isBug16,
+                  isBug16
+                    ? 'Form Submits Without Required Consent'
+                    : 'Consent Checkbox',
+                  isBug16 ? 16 : undefined
+                );
+              }}
               className="p-4 rounded-lg border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-950 hover:border-slate-300 dark:hover:border-zinc-700 transition flex items-start gap-3 cursor-pointer"
             >
               <input

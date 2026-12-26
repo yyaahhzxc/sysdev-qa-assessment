@@ -1,5 +1,16 @@
 import React, { useState } from 'react';
-import { ShoppingBag, Tag, Truck, Plus, Minus, ArrowRight, ShoppingCart, X } from 'lucide-react';
+import {
+  ShoppingBag,
+  Tag,
+  Truck,
+  Plus,
+  Minus,
+  ArrowRight,
+  ShoppingCart,
+  X,
+  ChevronDown,
+  Check,
+} from 'lucide-react';
 import { ViewportMode } from '../../types/assessment';
 
 interface SysDEVMerchSiteProps {
@@ -20,11 +31,11 @@ export const SysDEVMerchSite: React.FC<SysDEVMerchSiteProps> = ({
   const [lanyardQty, setLanyardQty] = useState<number>(0);
   const [promoCodeInput, setPromoCodeInput] = useState<string>('');
   const [appliedPromo, setAppliedPromo] = useState<string | null>(null);
-  const [badgeCount, setBadgeCount] = useState<number>(0);
   const [hasLanyardBadgeDesync, setHasLanyardBadgeDesync] = useState<boolean>(false);
-  const [inlineNotice, setInlineNotice] = useState<{ type: 'info' | 'error'; text: string } | null>(
-    null
-  );
+  const [inlineNotice, setInlineNotice] = useState<{
+    type: 'info' | 'error' | 'success';
+    text: string;
+  } | null>(null);
 
   const handleContextMenu = (e: React.MouseEvent, isBug: boolean, title: string, bugId?: number) => {
     e.preventDefault();
@@ -54,34 +65,32 @@ export const SysDEVMerchSite: React.FC<SysDEVMerchSiteProps> = ({
   const voucherAdjustment = appliedPromo === 'SYSDEV50' ? 50 : 0;
   const grandTotal = subtotal + computedVat + deliveryFee + voucherAdjustment;
 
-  const showNotice = (text: string, type: 'info' | 'error' = 'info') => {
+  // Bug #12: lanyardQty jumps by +3 on add, so both the lanyard counter and navbar cart badge jump by +3.
+  const badgeCount = Math.max(0, jacketQty) + lanyardQty;
+
+  const showNotice = (text: string, type: 'info' | 'error' | 'success' = 'info') => {
     setInlineNotice({ type, text });
-    setTimeout(() => setInlineNotice((prev) => (prev?.text === text ? null : prev)), 3500);
+    setTimeout(() => setInlineNotice((prev) => (prev?.text === text ? null : prev)), 4000);
   };
 
   const handleJacketDecrement = () => {
     setJacketQty((prev) => prev - 1);
-    setBadgeCount((prev) => Math.max(0, prev - 1));
   };
 
   const handleJacketIncrement = () => {
     setJacketQty((prev) => prev + 1);
-    setBadgeCount((prev) => prev + 1);
   };
 
   const handleAddLanyard = (e: React.MouseEvent) => {
     e.stopPropagation();
-    setLanyardQty((prev) => prev + 1);
-    // Bug #12: Navbar cart badge jumps by +3 instead of +1 when adding a lanyard.
-    setBadgeCount((prev) => prev + 3);
+    // Bug #12: Adding a lanyard increments both its quantity and the navbar cart badge by +3 instead of +1.
+    setLanyardQty((prev) => prev + 3);
     setHasLanyardBadgeDesync(true);
   };
 
   const handleRemoveLanyard = (e: React.MouseEvent) => {
     e.stopPropagation();
-    if (lanyardQty <= 0) return;
-    setLanyardQty((prev) => prev - 1);
-    setBadgeCount((prev) => Math.max(0, prev - 1));
+    setLanyardQty((prev) => Math.max(0, prev - 1));
   };
 
   const handleApplyPromo = (e: React.FormEvent) => {
@@ -93,6 +102,14 @@ export const SysDEVMerchSite: React.FC<SysDEVMerchSiteProps> = ({
     } else {
       showNotice('Invalid promo code. Try SYSDEV50 for the student discount.', 'error');
     }
+  };
+
+  const handleOrder = () => {
+    if (!hasCartItems) {
+      showNotice('Add an item to your cart before placing an order.', 'error');
+      return;
+    }
+    showNotice('Order placed! Thank you for supporting SAMAHAN SysDEV.', 'success');
   };
 
   const isBug7Triggered = jacketQty < 0;
@@ -116,10 +133,15 @@ export const SysDEVMerchSite: React.FC<SysDEVMerchSiteProps> = ({
           className={`px-4 py-2 text-xs flex items-center justify-between gap-2 border-b ${
             inlineNotice.type === 'error'
               ? 'bg-rose-50 text-rose-800 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-900'
+              : inlineNotice.type === 'success'
+              ? 'bg-emerald-50 text-emerald-800 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-900'
               : 'bg-slate-100 text-slate-800 border-slate-200 dark:bg-zinc-900 dark:text-zinc-200 dark:border-zinc-800'
           }`}
         >
-          <span>{inlineNotice.text}</span>
+          <span className="flex items-center gap-1.5 font-medium">
+            {inlineNotice.type === 'success' && <Check className="w-3.5 h-3.5 shrink-0" />}
+            <span>{inlineNotice.text}</span>
+          </span>
           <button
             type="button"
             onClick={() => setInlineNotice(null)}
@@ -183,7 +205,7 @@ export const SysDEVMerchSite: React.FC<SysDEVMerchSiteProps> = ({
               <span>Catalog</span>
             </h2>
             <p className="text-xs text-slate-500 dark:text-zinc-400 mt-0.5">
-              First semester 2026–2027 release.
+              Second semester 2026-2027 release.
             </p>
           </div>
 
@@ -235,22 +257,25 @@ export const SysDEVMerchSite: React.FC<SysDEVMerchSiteProps> = ({
               <span className="text-xs font-medium text-slate-700 dark:text-zinc-300">
                 Customization
               </span>
-              <select
-                value={jacketOption}
-                onChange={(e) => setJacketOption(e.target.value as 'standard' | 'embroidered')}
-                onContextMenu={(e) =>
-                  handleContextMenu(
-                    e,
-                    isBug11Triggered,
-                    'Embroidery Option Price Extra-Zero Error',
-                    isBug11Triggered ? 11 : undefined
-                  )
-                }
-                className="px-3 py-1.5 rounded-lg bg-white dark:bg-zinc-900 border border-slate-300 dark:border-zinc-700 text-xs font-medium text-slate-900 dark:text-white focus:outline-none cursor-pointer"
-              >
-                <option value="standard">Standard (₱1,200.00)</option>
-                <option value="embroidered">Custom Embroidered Name (+₱100.00)</option>
-              </select>
+              <div className="relative">
+                <select
+                  value={jacketOption}
+                  onChange={(e) => setJacketOption(e.target.value as 'standard' | 'embroidered')}
+                  onContextMenu={(e) =>
+                    handleContextMenu(
+                      e,
+                      isBug11Triggered,
+                      'Embroidery Option Price Extra-Zero Error',
+                      isBug11Triggered ? 11 : undefined
+                    )
+                  }
+                  className="appearance-none pl-3 pr-9 py-1.5 rounded-lg bg-white dark:bg-zinc-900 border border-slate-300 dark:border-zinc-700 text-xs font-medium text-slate-900 dark:text-white focus:outline-none cursor-pointer"
+                >
+                  <option value="standard">Standard (₱1,200.00)</option>
+                  <option value="embroidered">Custom Embroidered Name (+₱100.00)</option>
+                </select>
+                <ChevronDown className="w-4 h-4 text-slate-500 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              </div>
             </div>
 
             {/* Bug #7: Quantity allows negative values below 0 */}
@@ -329,33 +354,50 @@ export const SysDEVMerchSite: React.FC<SysDEVMerchSiteProps> = ({
             </div>
 
             <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
-              {lanyardQty > 0 && (
+              {lanyardQty === 0 ? (
                 <button
                   type="button"
-                  onClick={handleRemoveLanyard}
-                  aria-label="Remove one lanyard"
-                  className="w-8 h-8 rounded-lg border border-slate-300 dark:border-zinc-700 text-slate-700 dark:text-zinc-200 hover:bg-slate-100 dark:hover:bg-zinc-800 flex items-center justify-center transition cursor-pointer"
+                  onClick={handleAddLanyard}
+                  onContextMenu={(e) => handleContextMenu(e, false, 'Add to Cart Button')}
+                  className="px-3.5 py-2 bg-sysdev-gold hover:bg-sysdev-goldHover text-sysdev-dark rounded-lg font-semibold text-xs transition shrink-0 cursor-pointer"
                 >
-                  <Minus className="w-3.5 h-3.5" />
+                  Add to Cart
                 </button>
+              ) : (
+                <div
+                  onContextMenu={(e) =>
+                    handleContextMenu(
+                      e,
+                      hasLanyardBadgeDesync,
+                      'Cart Badge Jumps by +3 on Lanyard Add',
+                      hasLanyardBadgeDesync ? 12 : undefined
+                    )
+                  }
+                  className={`flex items-center gap-1 bg-slate-100 dark:bg-zinc-800 p-1 rounded-lg border border-slate-200 dark:border-zinc-700 cursor-pointer ${
+                    isBugDiscovered(12) ? 'bug-discovered' : ''
+                  }`}
+                >
+                  <button
+                    type="button"
+                    onClick={handleRemoveLanyard}
+                    aria-label="Decrease lanyard quantity"
+                    className="w-7 h-7 rounded bg-white dark:bg-zinc-700 hover:bg-slate-200 dark:hover:bg-zinc-600 flex items-center justify-center transition cursor-pointer"
+                  >
+                    <Minus className="w-3.5 h-3.5" />
+                  </button>
+                  <span className="w-10 text-center font-mono font-semibold text-xs">
+                    {lanyardQty}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleAddLanyard}
+                    aria-label="Increase lanyard quantity"
+                    className="w-7 h-7 rounded bg-white dark:bg-zinc-700 hover:bg-slate-200 dark:hover:bg-zinc-600 flex items-center justify-center transition cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                  </button>
+                </div>
               )}
-              <button
-                type="button"
-                onClick={handleAddLanyard}
-                onContextMenu={(e) =>
-                  handleContextMenu(
-                    e,
-                    hasLanyardBadgeDesync,
-                    'Cart Badge Jumps by +3 on Lanyard Add',
-                    hasLanyardBadgeDesync ? 12 : undefined
-                  )
-                }
-                className={`px-3.5 py-2 bg-sysdev-gold hover:bg-sysdev-goldHover text-sysdev-dark rounded-lg font-semibold text-xs transition shrink-0 cursor-pointer ${
-                  isBugDiscovered(12) ? 'bug-discovered' : ''
-                }`}
-              >
-                Add to Cart
-              </button>
             </div>
           </div>
         </div>
@@ -368,23 +410,68 @@ export const SysDEVMerchSite: React.FC<SysDEVMerchSiteProps> = ({
                 <ShoppingCart className="w-4 h-4 text-sysdev-navy dark:text-sysdev-gold" />
                 <span>Order Summary</span>
               </h3>
-              <span className="text-[11px] font-mono text-slate-400">2 items</span>
             </div>
 
             <div className="space-y-2.5 text-xs border-b border-slate-100 dark:border-zinc-800 pb-4 font-mono">
-              <div className="flex justify-between text-slate-700 dark:text-zinc-300">
-                <span>Varsity Jacket (x{jacketQty})</span>
-                <span className="font-semibold">
-                  ₱{(jacketQty * jacketUnitPrice).toLocaleString()}.00
-                </span>
-              </div>
-              <div className="flex justify-between text-slate-700 dark:text-zinc-300">
-                <span>Woven Lanyard (x{lanyardQty})</span>
-                <span className="font-semibold">
-                  ₱{(lanyardQty * lanyardUnitPrice).toLocaleString()}.00
-                </span>
-              </div>
-              <div className="flex justify-between text-slate-900 dark:text-white font-bold pt-2 border-t border-slate-200 dark:border-zinc-800">
+              {!hasCartItems ? (
+                <p className="text-slate-400 font-sans">No items in cart yet.</p>
+              ) : (
+                <>
+                  {jacketQty !== 0 && (
+                    <div
+                      onContextMenu={(e) =>
+                        handleContextMenu(
+                          e,
+                          isBug7Triggered,
+                          isBug7Triggered
+                            ? 'Cart Quantity Allows Negative Values'
+                            : 'Varsity Jacket Summary Line',
+                          isBug7Triggered ? 7 : undefined
+                        )
+                      }
+                      className={`flex justify-between text-slate-700 dark:text-zinc-300 ${
+                        isBug7Triggered ? 'cursor-pointer' : ''
+                      }`}
+                    >
+                      <span>Varsity Jacket (x{jacketQty})</span>
+                      <span className="font-semibold">
+                        ₱{(jacketQty * jacketUnitPrice).toLocaleString()}.00
+                      </span>
+                    </div>
+                  )}
+                  {lanyardQty !== 0 && (
+                    <div
+                      onContextMenu={(e) =>
+                        handleContextMenu(
+                          e,
+                          hasLanyardBadgeDesync,
+                          hasLanyardBadgeDesync
+                            ? 'Cart Badge Jumps by +3 on Lanyard Add'
+                            : 'Woven Lanyard Summary Line',
+                          hasLanyardBadgeDesync ? 12 : undefined
+                        )
+                      }
+                      className="flex justify-between text-slate-700 dark:text-zinc-300 cursor-pointer"
+                    >
+                      <span>Woven Lanyard (x{lanyardQty})</span>
+                      <span className="font-semibold">
+                        ₱{(lanyardQty * lanyardUnitPrice).toLocaleString()}.00
+                      </span>
+                    </div>
+                  )}
+                </>
+              )}
+              <div
+                onContextMenu={(e) =>
+                  handleContextMenu(
+                    e,
+                    subtotal < 0,
+                    subtotal < 0 ? 'Cart Quantity Allows Negative Values' : 'Subtotal Line',
+                    subtotal < 0 ? 7 : undefined
+                  )
+                }
+                className="flex justify-between text-slate-900 dark:text-white font-bold pt-2 border-t border-slate-200 dark:border-zinc-800"
+              >
                 <span>Subtotal</span>
                 <span>₱{subtotal.toLocaleString()}.00</span>
               </div>
@@ -392,7 +479,16 @@ export const SysDEVMerchSite: React.FC<SysDEVMerchSiteProps> = ({
 
             <div className="space-y-2.5 font-mono text-xs">
               <div
-                onContextMenu={(e) => handleContextMenu(e, false, 'VAT Line Item (12%)')}
+                onContextMenu={(e) =>
+                  handleContextMenu(
+                    e,
+                    computedVat < 0,
+                    computedVat < 0
+                      ? 'Cart Quantity Allows Negative Values'
+                      : 'VAT Line Item (12%)',
+                    computedVat < 0 ? 7 : undefined
+                  )
+                }
                 className="flex justify-between items-center p-2.5 rounded-lg bg-slate-50 dark:bg-zinc-950 border border-slate-200 dark:border-zinc-800"
               >
                 <span className="text-slate-600 dark:text-zinc-300">VAT (12%)</span>
@@ -460,7 +556,17 @@ export const SysDEVMerchSite: React.FC<SysDEVMerchSiteProps> = ({
               </button>
             </form>
 
-            <div className="pt-3 border-t border-slate-300 dark:border-zinc-700 flex items-center justify-between">
+            <div
+              onContextMenu={(e) =>
+                handleContextMenu(
+                  e,
+                  grandTotal < 0,
+                  grandTotal < 0 ? 'Cart Quantity Allows Negative Values' : 'Order Total',
+                  grandTotal < 0 ? 7 : undefined
+                )
+              }
+              className="pt-3 border-t border-slate-300 dark:border-zinc-700 flex items-center justify-between"
+            >
               <span className="font-bold text-sm text-slate-900 dark:text-white">Total</span>
               <span className="text-lg font-bold font-mono text-sysdev-navy dark:text-sysdev-gold">
                 ₱{grandTotal.toLocaleString()}.00
@@ -469,11 +575,11 @@ export const SysDEVMerchSite: React.FC<SysDEVMerchSiteProps> = ({
 
             <button
               type="button"
-              onClick={() => showNotice('Checkout payment gateway is simulated in this sandbox.')}
-              onContextMenu={(e) => handleContextMenu(e, false, 'Checkout Button')}
+              onClick={handleOrder}
+              onContextMenu={(e) => handleContextMenu(e, false, 'Place Order Button')}
               className="w-full py-2.5 bg-sysdev-navy hover:bg-sysdev-blue text-white rounded-lg font-semibold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
             >
-              <span>Proceed to Checkout</span>
+              <span>Place Order</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
           </div>

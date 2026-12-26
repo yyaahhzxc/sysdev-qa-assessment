@@ -20,13 +20,14 @@ import { FinalReport } from './components/results/FinalReport';
 import { InspectContextMenu, ContextMenuTarget } from './components/common/InspectContextMenu';
 
 const STORAGE_KEY = 'sysdev_qa_assessment_v2';
-const ASSESSMENT_DURATION_SECONDS = 900;
+const ASSESSMENT_DURATION_SECONDS = 1800;
 
 interface StoredSession {
   step: AssessmentStep;
   candidate: CandidateInfo;
   endsAt: number | null;
   timeRemaining: number;
+  isTimeUp: boolean;
   discoveredBugIds: number[];
   currentSite: BugSiteId;
   viewportMode: ViewportMode;
@@ -45,12 +46,16 @@ function loadSession(): StoredSession | null {
         : typeof parsed.timeRemaining === 'number'
         ? parsed.timeRemaining
         : ASSESSMENT_DURATION_SECONDS;
+    const isTimeUp = Boolean(
+      parsed.isTimeUp || (parsed.step === 'assessment' && computedRemaining <= 0)
+    );
 
     return {
       step: parsed.step,
       candidate: parsed.candidate,
-      endsAt: parsed.endsAt ?? null,
-      timeRemaining: computedRemaining,
+      endsAt: isTimeUp ? null : parsed.endsAt ?? null,
+      timeRemaining: isTimeUp ? 0 : computedRemaining,
+      isTimeUp,
       discoveredBugIds: Array.isArray(parsed.discoveredBugIds) ? parsed.discoveredBugIds : [],
       currentSite: parsed.currentSite ?? 'org',
       viewportMode: parsed.viewportMode ?? 'desktop',
@@ -71,6 +76,10 @@ export const App: React.FC = () => {
   const [endsAt, setEndsAt] = useState<number | null>(initial?.endsAt ?? null);
   const [timeRemaining, setTimeRemaining] = useState<number>(
     initial?.timeRemaining ?? ASSESSMENT_DURATION_SECONDS
+  );
+  const [isTimeUp, setIsTimeUp] = useState<boolean>(initial?.isTimeUp ?? false);
+  const [showTimeUpModal, setShowTimeUpModal] = useState<boolean>(
+    Boolean(initial?.step === 'assessment' && initial?.isTimeUp)
   );
   const [discoveredBugIds, setDiscoveredBugIds] = useState<number[]>(
     initial?.discoveredBugIds ?? []
@@ -111,6 +120,7 @@ export const App: React.FC = () => {
       candidate,
       endsAt,
       timeRemaining,
+      isTimeUp,
       discoveredBugIds,
       currentSite,
       viewportMode,
@@ -121,7 +131,7 @@ export const App: React.FC = () => {
     } catch {
       // Ignore storage quota errors (e.g., large base64 screenshot attachments).
     }
-  }, [step, candidate, endsAt, timeRemaining, discoveredBugIds, currentSite, viewportMode, submittedIssues]);
+  }, [step, candidate, endsAt, timeRemaining, isTimeUp, discoveredBugIds, currentSite, viewportMode, submittedIssues]);
 
   // Derive remaining seconds from endsAt so refreshing never pauses or resets the clock.
   useEffect(() => {
@@ -132,19 +142,16 @@ export const App: React.FC = () => {
       setTimeRemaining(remaining);
       if (remaining <= 0) {
         setEndsAt(null);
-        addToast({
-          type: 'already_found',
-          title: 'Time is up',
-          message: 'Your 15-minute window ended. Moving to your Part 1 summary.',
-        });
-        setStep('results');
+        setIsTimeUp(true);
+        setShowTimeUpModal(true);
+        setContextMenuTarget(null);
       }
     };
 
     tick();
     const timer = setInterval(tick, 1000);
     return () => clearInterval(timer);
-  }, [step, endsAt, addToast]);
+  }, [step, endsAt]);
 
   const basePoints = discoveredBugIds.length * 100;
   const speedBonus =
@@ -160,6 +167,8 @@ export const App: React.FC = () => {
     setViewportMode('desktop');
     setTimeRemaining(ASSESSMENT_DURATION_SECONDS);
     setEndsAt(Date.now() + ASSESSMENT_DURATION_SECONDS * 1000);
+    setIsTimeUp(false);
+    setShowTimeUpModal(false);
     setStep('assessment');
     addToast({
       type: 'info',
@@ -169,6 +178,7 @@ export const App: React.FC = () => {
   };
 
   const handleDiscoverBug = (bugId: number) => {
+    if (isTimeUp) return;
     if (discoveredBugIds.includes(bugId)) {
       addToast({
         type: 'already_found',
@@ -208,11 +218,17 @@ export const App: React.FC = () => {
   };
 
   const handleFinishPart1 = () => {
+    if (isTimeUp) {
+      setShowTimeUpModal(false);
+      setStep('results');
+      return;
+    }
     setShowWarningModal(true);
   };
 
   const confirmFinishPart1 = () => {
     setShowWarningModal(false);
+    setShowTimeUpModal(false);
     setEndsAt(null);
     setStep('results');
     addToast({
@@ -226,7 +242,7 @@ export const App: React.FC = () => {
     setStep('github_issues');
   };
 
-  const handleFinishPortfolio = (issues: GitHubIssueDraft[]) => {
+  const handleFinishIssues = (issues: GitHubIssueDraft[]) => {
     setSubmittedIssues(issues);
     setStep('final_report');
   };
@@ -237,6 +253,8 @@ export const App: React.FC = () => {
     setDiscoveredBugIds([]);
     setSubmittedIssues([]);
     setEndsAt(null);
+    setIsTimeUp(false);
+    setShowTimeUpModal(false);
     setTimeRemaining(ASSESSMENT_DURATION_SECONDS);
     setCurrentSite('org');
     setViewportMode('desktop');
@@ -251,6 +269,7 @@ export const App: React.FC = () => {
   ) => {
     e.preventDefault();
     e.stopPropagation();
+    if (isTimeUp) return;
     setContextMenuTarget({
       x: e.clientX,
       y: e.clientY,
@@ -305,6 +324,33 @@ export const App: React.FC = () => {
 
       <ToastContainer toasts={toasts} onDismiss={dismissToast} />
 
+      {showTimeUpModal && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+          <div className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 p-6 rounded-xl shadow-lg max-w-md w-full">
+            <h3 className="text-base font-bold text-slate-900 dark:text-white mb-2">
+              Time's Up
+            </h3>
+            <p className="text-slate-600 dark:text-zinc-400 text-sm mb-6 leading-relaxed">
+              Your 30-minute timer has ended. Make sure you've screenshotted all the bugs you found before moving on. If you stay on the page, bug reporting will be locked so you can take screenshots.
+            </p>
+            <div className="flex flex-wrap gap-2 justify-end">
+              <button
+                onClick={() => setShowTimeUpModal(false)}
+                className="px-4 py-2 rounded-lg text-xs font-semibold text-slate-700 dark:text-zinc-300 border border-slate-200 dark:border-zinc-700 hover:bg-slate-100 dark:hover:bg-zinc-800 transition cursor-pointer"
+              >
+                Stay on Page
+              </button>
+              <button
+                onClick={confirmFinishPart1}
+                className="px-4 py-2 rounded-lg text-xs font-semibold bg-sysdev-navy text-white hover:bg-sysdev-blue dark:bg-sysdev-gold dark:text-sysdev-dark dark:hover:bg-sysdev-goldHover transition cursor-pointer"
+              >
+                Proceed to Part 1 Summary
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {showWarningModal && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
           <div className="bg-white dark:bg-zinc-900 border border-slate-200 dark:border-zinc-800 p-6 rounded-xl shadow-lg max-w-sm w-full">
@@ -335,7 +381,7 @@ export const App: React.FC = () => {
       {step === 'onboarding' && <Onboarding onStart={handleStartAssessment} />}
 
       {step === 'assessment' && (
-        <div className="flex flex-col min-h-screen">
+        <div className="flex flex-col h-screen overflow-hidden">
           <Header
             candidate={candidate}
             timeRemaining={timeRemaining}
@@ -345,19 +391,21 @@ export const App: React.FC = () => {
             viewportMode={viewportMode}
             onSelectViewport={setViewportMode}
             onFinish={handleFinishPart1}
+            isTimeUp={isTimeUp}
           />
 
           <main
-            className={`flex-1 transition-colors duration-200 flex justify-center items-start overflow-x-auto ${
+            className={`flex-1 min-h-0 transition-colors duration-200 flex justify-center items-start ${
               viewportMode === 'desktop'
-                ? 'bg-white dark:bg-zinc-950 w-full p-0 m-0'
-                : 'bg-slate-200/80 dark:bg-zinc-900 py-8 px-4 min-h-[calc(100vh-120px)]'
+                ? 'bg-white dark:bg-zinc-950 w-full p-0 m-0 overflow-hidden'
+                : 'bg-slate-200/80 dark:bg-zinc-900 py-8 px-4 overflow-auto'
             }`}
           >
             {viewportMode === 'desktop' ? (
               <div
                 onContextMenu={(e) => {
                   e.preventDefault();
+                  if (isTimeUp) return;
                   setContextMenuTarget({
                     x: e.clientX,
                     y: e.clientY,
@@ -365,9 +413,11 @@ export const App: React.FC = () => {
                     elementTitle: 'Page Background',
                   });
                 }}
-                className="w-full min-w-full max-w-none h-[calc(100vh-132px)] bg-white dark:bg-zinc-950 overflow-y-auto overflow-x-hidden"
+                className="w-full min-w-full max-w-none h-full bg-white dark:bg-zinc-950 overflow-y-auto overflow-x-hidden"
               >
-                {renderActiveSite()}
+                <div className={isTimeUp ? 'pointer-events-none select-none' : ''}>
+                  {renderActiveSite()}
+                </div>
               </div>
             ) : (
               <div
@@ -380,6 +430,7 @@ export const App: React.FC = () => {
                 <div
                   onContextMenu={(e) => {
                     e.preventDefault();
+                    if (isTimeUp) return;
                     setContextMenuTarget({
                       x: e.clientX,
                       y: e.clientY,
@@ -391,7 +442,9 @@ export const App: React.FC = () => {
                     viewportMode === 'tablet' ? 'rounded-[22px]' : 'rounded-[28px]'
                   }`}
                 >
-                  {renderActiveSite()}
+                  <div className={isTimeUp ? 'pointer-events-none select-none' : ''}>
+                    {renderActiveSite()}
+                  </div>
                 </div>
               </div>
             )}
@@ -412,7 +465,8 @@ export const App: React.FC = () => {
       {step === 'github_issues' && (
         <GithubIssueSimulator
           candidate={candidate}
-          onFinishPortfolio={handleFinishPortfolio}
+          onFinish={handleFinishIssues}
+          onIssuesChange={setSubmittedIssues}
           discoveredBugIds={discoveredBugIds}
           initialIssues={submittedIssues}
         />

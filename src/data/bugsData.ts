@@ -15,7 +15,6 @@ export const BUGS_DATA: Bug[] = [
     ],
     expectedOutput: 'The link opens the organization events calendar.',
     actualOutput: 'The link opens www.linkedin.com.',
-    screenshotPng: '/assets/bug-screenshots/org-calendar-link.png',
     points: 100
   },
   {
@@ -31,7 +30,6 @@ export const BUGS_DATA: Bug[] = [
     ],
     expectedOutput: 'The search bar and menu button sit side by side or wrap cleanly with no overlap.',
     actualOutput: 'The menu button overlaps the search input field.',
-    screenshotPng: '/assets/bug-screenshots/org-mobile-drawer-occlusion.png',
     points: 100
   },
   {
@@ -47,7 +45,6 @@ export const BUGS_DATA: Bug[] = [
     ],
     expectedOutput: 'The container expands to show the full title or truncates cleanly with an ellipsis.',
     actualOutput: 'The bottom lines of the title are clipped off.',
-    screenshotPng: '/assets/bug-screenshots/org-clipped-title.png',
     points: 100
   },
   {
@@ -63,7 +60,6 @@ export const BUGS_DATA: Bug[] = [
     ],
     expectedOutput: 'Each officer card stays inside its grid column with even spacing.',
     actualOutput: 'The third card extends into and covers part of the fourth card.',
-    screenshotPng: '/assets/bug-screenshots/org-offgrid-officer.png',
     points: 100
   },
   {
@@ -79,7 +75,6 @@ export const BUGS_DATA: Bug[] = [
     ],
     expectedOutput: 'The form rejects emails that do not end with @addu.edu.ph.',
     actualOutput: 'The form displays "Subscribed successfully!" for any valid email format.',
-    screenshotPng: '/assets/bug-screenshots/org-newsletter-email.png',
     points: 100
   },
   {
@@ -94,7 +89,6 @@ export const BUGS_DATA: Bug[] = [
     ],
     expectedOutput: 'The image preserves its aspect ratio using object-fit: cover.',
     actualOutput: 'The photo is stretched out of proportion.',
-    screenshotPng: '/assets/bug-screenshots/org-distorted-aspect.png',
     points: 100
   },
 
@@ -112,7 +106,6 @@ export const BUGS_DATA: Bug[] = [
     ],
     expectedOutput: 'Quantity stops at 0 and cannot become negative.',
     actualOutput: 'Quantity drops to -1, -2, etc., and reduces the subtotal.',
-    screenshotPng: '/assets/bug-screenshots/merch-negative-quantity.png',
     points: 100
   },
   {
@@ -128,7 +121,6 @@ export const BUGS_DATA: Bug[] = [
     ],
     expectedOutput: 'The voucher deducts ₱50.00 from the total.',
     actualOutput: 'The voucher adds +₱50.00 to the total.',
-    screenshotPng: '/assets/bug-screenshots/merch-promo-invert.png',
     points: 100
   },
   {
@@ -143,7 +135,6 @@ export const BUGS_DATA: Bug[] = [
     ],
     expectedOutput: 'The thumbnail shows a lanyard.',
     actualOutput: 'The thumbnail shows a wallet.',
-    screenshotPng: '/assets/bug-screenshots/merch-lanyard-image.png',
     points: 100
   },
   {
@@ -159,7 +150,6 @@ export const BUGS_DATA: Bug[] = [
     ],
     expectedOutput: 'Delivery fee waives to ₱0.00 when the subtotal exceeds ₱1,500.00.',
     actualOutput: 'The ₱150.00 delivery fee is still charged.',
-    screenshotPng: '/assets/bug-screenshots/merch-shipping-defiance.png',
     points: 100
   },
   {
@@ -175,7 +165,6 @@ export const BUGS_DATA: Bug[] = [
     ],
     expectedOutput: 'The unit price updates to ₱1,300.00.',
     actualOutput: 'The unit price jumps to ₱12,000.00.',
-    screenshotPng: '/assets/bug-screenshots/merch-price-extra-zero.png',
     points: 100
   },
   {
@@ -183,15 +172,14 @@ export const BUGS_DATA: Bug[] = [
     title: 'Cart Badge Jumps by +3 on Lanyard Add',
     siteId: 'merch',
     category: 'Logic / Calculation',
-    description: 'Clicking "Add to Cart" once on the Woven Lanyard increases the header cart badge count by 3 instead of 1.',
+    description: 'Clicking "Add to Cart" or "+" once on the Woven Lanyard increases both its quantity and the header cart badge count by 3 instead of 1.',
     stepsToReproduce: [
       'Note the current cart badge count in the merch navbar.',
       'Click "Add to Cart" once on the Woven Lanyard.',
-      'Compare the navbar badge count with the actual item quantity in the order summary.'
+      'Compare the navbar badge count and lanyard quantity counter (+3 instead of +1).'
     ],
-    expectedOutput: 'The badge increments by +1.',
-    actualOutput: 'The badge increments by +3.',
-    screenshotPng: '/assets/bug-screenshots/merch-cart-badge-desync.png',
+    expectedOutput: 'Adding one lanyard increments the quantity and cart badge by +1.',
+    actualOutput: 'Adding one lanyard increments the quantity and cart badge by +3.',
     points: 100
   },
 
@@ -209,7 +197,6 @@ export const BUGS_DATA: Bug[] = [
     ],
     expectedOutput: 'Only Non-Developer roles appear in the dropdown.',
     actualOutput: 'Developer roles (such as Frontend Developer) appear alongside Non-Developer roles.',
-    screenshotPng: '/assets/bug-screenshots/ga-role-filter.png',
     points: 100
   },
   {
@@ -224,23 +211,21 @@ export const BUGS_DATA: Bug[] = [
       'Look at the validation message below the field.'
     ],
     expectedOutput: 'The field rejects anything that does not match 6 numeric digits.',
-    actualOutput: 'The field displays "Valid format accepted!" for any input.',
-    screenshotPng: '/assets/bug-screenshots/ga-student-id-format.png',
+    actualOutput: 'The field displays "Student ID accepted." for any input.',
     points: 100
   },
   {
     id: 15,
-    title: 'Mobile Header Tag Row Overflows',
+    title: 'Mobile Header Event Details Row Overflows',
     siteId: 'assembly',
     category: 'Layout / CSS',
-    description: 'In Mobile viewport mode, the header badge and location row disables wrapping, causing "Finster Auditorium, AdDU" to overflow horizontally.',
+    description: 'In Mobile viewport mode, the header event details row (venue, date, and time) disables wrapping and overflows horizontally.',
     stepsToReproduce: [
       'Switch the viewport to Mobile on Tab 3.',
-      'Inspect the top dark header containing "Annual Student Gathering" and "Finster Auditorium, AdDU".'
+      'Inspect the dark header row containing the venue, date, and time.'
     ],
-    expectedOutput: 'The badge and location wrap neatly inside the container width.',
+    expectedOutput: 'The event details wrap neatly inside the container width.',
     actualOutput: 'The row stays on one line and overflows past the viewport edge.',
-    screenshotPng: '/assets/bug-screenshots/ga-mobile-header.png',
     points: 100
   },
   {
@@ -252,11 +237,10 @@ export const BUGS_DATA: Bug[] = [
     stepsToReproduce: [
       'Fill in the required inputs on Tab 3.',
       'Leave the required consent checkbox unchecked.',
-      'Click "Submit Assembly Registration".'
+      'Click "Submit Registration".'
     ],
     expectedOutput: 'Submission is blocked until the consent checkbox is checked.',
     actualOutput: 'A green confirmation banner appears and submits the form.',
-    screenshotPng: '/assets/bug-screenshots/ga-consent-bypass.png',
     points: 100
   },
   {
@@ -266,13 +250,12 @@ export const BUGS_DATA: Bug[] = [
     category: 'Validation / State',
     description: 'The confirmation email field displays a green "Emails match!" label after blur whenever both inputs contain text, even if they are different.',
     stepsToReproduce: [
-      'Enter an email in "AdDU Institutional Email".',
-      'Enter a different email in "Confirm AdDU Institutional Email".',
+      'Enter an email in "AdDU Email".',
+      'Enter a different email in "Confirm AdDU Email".',
       'Click outside the confirmation field.'
     ],
     expectedOutput: 'The indicator warns when the two emails do not match.',
     actualOutput: 'It displays "Emails match!" unconditionally.',
-    screenshotPng: '/assets/bug-screenshots/ga-email-mismatch.png',
     points: 100
   },
   {
@@ -287,7 +270,6 @@ export const BUGS_DATA: Bug[] = [
     ],
     expectedOutput: 'The chevron has comfortable padding inside the right border.',
     actualOutput: 'The chevron touches the right edge of the dropdown.',
-    screenshotPng: '/assets/bug-screenshots/ga-dropdown-chevron.png',
     points: 100
   },
 ];

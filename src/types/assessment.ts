@@ -18,13 +18,12 @@ export interface Bug {
   stepsToReproduce: string[];
   expectedOutput: string;
   actualOutput: string;
-  screenshotPng: string;
   points: number;
 }
 
 export interface ToastMessage {
   id: string;
-  type: 'bug_found' | 'already_found' | 'misclick' | 'info';
+  type: 'bug_found' | 'already_found' | 'info';
   title: string;
   message: string;
   points?: number;
@@ -37,7 +36,6 @@ export interface CandidateInfo {
 
 export interface GitHubIssueDraft {
   id: string;
-  bugId?: number;
   title: string;
   label: string;
   markdownContent: string;

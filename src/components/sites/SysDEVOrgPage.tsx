@@ -4,11 +4,9 @@ import {
   Search,
   Menu,
   X,
-  ArrowRight,
   Github,
   ExternalLink,
   Calendar,
-  MessageSquare,
   Send,
 } from 'lucide-react';
 
@@ -25,7 +23,6 @@ interface Workshop {
   title: string;
   description: string;
   location: string;
-  status: string;
   isClippedBug?: boolean;
 }
 
@@ -33,30 +30,27 @@ const WORKSHOPS: Workshop[] = [
   {
     id: 'web-arch',
     date: 'October 18, 2026',
-    title: 'Web Architecture & Backend API Security',
+    title: 'Web Architecture & Frontend Basics',
     description:
-      'Hands-on session covering session authentication, REST API design, and common input validation flaws.',
-    location: 'Room 304 / Hybrid',
-    status: 'Open',
+      'Hands-on session covering React, TypeScript, and Next.js patterns used across SAMAHAN web platforms.',
+    location: 'Finster Hall, Room 304',
   },
   {
     id: 'ai-bootcamp',
     date: 'November 5, 2026',
     title: 'SAMAHAN SysDEV Advanced AI & Software Engineering Bootcamp 2026',
     description:
-      'Three-day workshop on building practical full-stack tools and automated testing workflows with Python and TypeScript.',
-    location: 'Finster Hall',
-    status: 'Waitlisted',
+      'Three-day workshop on building campus apps, API integrations, and automated QA checks for student projects.',
+    location: 'Finster Auditorium, AdDU',
     isClippedBug: true,
   },
   {
-    id: 'cicd',
+    id: 'codecamp',
     date: 'November 22, 2026',
-    title: 'CI/CD Pipelines & Deployment Basics',
+    title: 'Codecamp & Deployment Workflows',
     description:
-      'Setting up GitHub Actions, automated checks, and staging deployments for student organization apps.',
+      'Setting up GitHub Actions, pull request reviews, and staging deployments for student government repositories.',
     location: 'Online Zoom',
-    status: 'Open',
   },
 ];
 
@@ -70,10 +64,9 @@ export const SysDEVOrgPage: React.FC<SysDEVOrgPageProps> = ({
   const [activeNav, setActiveNav] = useState('about');
   const [newsletterEmail, setNewsletterEmail] = useState('');
   const [newsletterStatus, setNewsletterStatus] = useState('');
+  const [newsletterError, setNewsletterError] = useState('');
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [hasClickedCalendar, setHasClickedCalendar] = useState(false);
-  const [inlineNotice, setInlineNotice] = useState<string | null>(null);
-  const [supportOpen, setSupportOpen] = useState(false);
 
   const aboutRef = useRef<HTMLElement>(null);
   const workshopsRef = useRef<HTMLElement>(null);
@@ -92,11 +85,6 @@ export const SysDEVOrgPage: React.FC<SysDEVOrgPageProps> = ({
 
   const isBugDiscovered = (id: number) => discoveredBugIds.includes(id);
 
-  const showNotice = (message: string) => {
-    setInlineNotice(message);
-    setTimeout(() => setInlineNotice((prev) => (prev === message ? null : prev)), 3500);
-  };
-
   const scrollToSection = (section: string) => {
     setActiveNav(section);
     setIsMobileMenuOpen(false);
@@ -108,6 +96,20 @@ export const SysDEVOrgPage: React.FC<SysDEVOrgPageProps> = ({
       newsletter: footerRef,
     };
     map[section]?.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  const handleNewsletterSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const trimmed = newsletterEmail.trim();
+    const emailPattern = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+    if (!emailPattern.test(trimmed)) {
+      setNewsletterStatus('');
+      setNewsletterError('Please enter a valid email address.');
+      return;
+    }
+    setNewsletterError('');
+    // Bug #5: Accepts any valid email domain instead of restricting to @addu.edu.ph.
+    setNewsletterStatus('Subscribed successfully!');
   };
 
   const filteredWorkshops = WORKSHOPS.filter((w) => {
@@ -122,19 +124,6 @@ export const SysDEVOrgPage: React.FC<SysDEVOrgPageProps> = ({
 
   return (
     <div className="bg-slate-50 dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 font-sans min-h-full relative select-none flex flex-col">
-      {/* Inline action feedback bar */}
-      {inlineNotice && (
-        <div className="bg-sysdev-navy text-white text-xs px-4 py-2 flex items-center justify-between gap-2 border-b border-slate-800">
-          <span>{inlineNotice}</span>
-          <button
-            onClick={() => setInlineNotice(null)}
-            className="text-slate-300 hover:text-white cursor-pointer"
-          >
-            <X className="w-3.5 h-3.5" />
-          </button>
-        </div>
-      )}
-
       {/* Navigation Header */}
       <header
         className={`bg-white dark:bg-zinc-900 border-b border-slate-200 dark:border-zinc-800 sticky top-0 z-20 py-3.5 ${
@@ -171,9 +160,9 @@ export const SysDEVOrgPage: React.FC<SysDEVOrgPageProps> = ({
           >
             {[
               { id: 'about', label: 'About' },
-              { id: 'projects', label: 'Projects' },
-              { id: 'events', label: 'Events' },
+              { id: 'projects', label: 'Events' },
               { id: 'officers', label: 'Officers' },
+              { id: 'newsletter', label: 'Newsletter' },
             ].map((item) => (
               <button
                 key={item.id}
@@ -205,17 +194,6 @@ export const SysDEVOrgPage: React.FC<SysDEVOrgPageProps> = ({
                 className="w-full pl-8 pr-3 py-1.5 bg-slate-100 dark:bg-zinc-800 text-slate-800 dark:text-zinc-200 text-xs rounded-lg border border-slate-200 dark:border-zinc-700 focus:outline-none focus:ring-1 focus:ring-sysdev-navy transition"
               />
             </div>
-
-            <button
-              type="button"
-              onClick={() => showNotice('Member Portal login is simulated in this sandbox.')}
-              onContextMenu={(e) => handleContextMenu(e, false, 'Member Portal Button')}
-              className={`${
-                viewportMode === 'mobile' ? 'hidden' : 'block'
-              } px-3 py-1.5 bg-sysdev-navy hover:bg-sysdev-blue text-white dark:bg-zinc-100 dark:text-zinc-900 rounded-lg text-xs font-semibold transition shrink-0 cursor-pointer`}
-            >
-              Portal
-            </button>
 
             {/* Bug #2: In Mobile viewport, menu button sits over the search input */}
             <button
@@ -249,8 +227,7 @@ export const SysDEVOrgPage: React.FC<SysDEVOrgPageProps> = ({
           <div className="max-w-6xl mx-auto mt-3 pt-3 border-t border-slate-200 dark:border-zinc-800 flex flex-col gap-1 text-xs font-medium">
             {[
               { id: 'about', label: 'About' },
-              { id: 'projects', label: 'Projects' },
-              { id: 'events', label: 'Events' },
+              { id: 'projects', label: 'Events' },
               { id: 'officers', label: 'Officers' },
               { id: 'newsletter', label: 'Newsletter' },
             ].map((item) => (
@@ -276,48 +253,35 @@ export const SysDEVOrgPage: React.FC<SysDEVOrgPageProps> = ({
           viewportMode === 'mobile' ? 'grid-cols-1' : 'grid-cols-12'
         }`}
       >
-        <div className={`${viewportMode === 'mobile' ? 'col-span-1' : 'col-span-7'} space-y-5`}>
-          <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-zinc-400">
-            Ateneo de Davao University
-          </p>
-
+        <div className={`${viewportMode === 'mobile' ? 'col-span-1' : 'col-span-6'} space-y-4`}>
           <h1
             className={`${
               viewportMode === 'mobile' ? 'text-2xl' : 'text-3xl sm:text-4xl'
             } font-bold text-slate-950 dark:text-white tracking-tight leading-tight`}
           >
-            Student-built software for campus life.
+            SAMAHAN Department of Systems Development
           </h1>
 
           <p className="text-slate-600 dark:text-zinc-400 text-sm leading-relaxed max-w-lg">
-            SAMAHAN Systems Development brings together developers, designers, and QA testers at AdDU to build and maintain web apps, event tools, and internal platforms for the student body.
+            The student systems development arm of SAMAHAN at Ateneo de Davao University. We build and maintain web apps for campus life, including the SAMAHAN Portal, Ateneo Fiesta website, SAMAHAN Palaro, At The Get Go, CATeneo, and Codecamp ticketing.
           </p>
 
           <div className="flex flex-wrap items-center gap-2.5 pt-1">
-            <button
-              type="button"
-              onClick={() => showNotice('Applications for A.Y. 2026–2027 are currently open.')}
-              onContextMenu={(e) => handleContextMenu(e, false, 'Apply for Membership Button')}
-              className="px-4 py-2 bg-sysdev-navy hover:bg-sysdev-blue text-white rounded-lg text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer"
-            >
-              <span>Apply for Membership</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => showNotice('GitHub repositories are mocked in this sandbox.')}
-              onContextMenu={(e) => handleContextMenu(e, false, 'Open Source Projects Button')}
-              className="px-4 py-2 bg-white dark:bg-zinc-900 hover:bg-slate-100 dark:hover:bg-zinc-800 text-slate-700 dark:text-zinc-300 border border-slate-300 dark:border-zinc-700 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 cursor-pointer"
+            <a
+              href="https://github.com/SAMAHAN-Systems-Development"
+              target="_blank"
+              rel="noopener noreferrer"
+              onContextMenu={(e) => handleContextMenu(e, false, 'GitHub Organization Link')}
+              className="px-4 py-2 bg-sysdev-navy hover:bg-sysdev-blue text-white rounded-lg text-xs font-semibold transition inline-flex items-center gap-1.5 cursor-pointer"
             >
               <Github className="w-3.5 h-3.5" />
-              <span>GitHub</span>
-            </button>
+              <span>View GitHub Organization</span>
+            </a>
           </div>
         </div>
 
-        {/* Bug #6: Fixed height without object-cover stretches the hero image */}
-        <div className={`${viewportMode === 'mobile' ? 'col-span-1' : 'col-span-5'}`}>
+        {/* Bug #6: Low-res narrow photo stretched wide and blurry with object-fill */}
+        <div className={`${viewportMode === 'mobile' ? 'col-span-1' : 'col-span-6'}`}>
           <div
             onContextMenu={(e) => handleContextMenu(e, true, 'Stretched Hero Community Photo', 6)}
             className={`relative rounded-xl overflow-hidden border border-slate-200 dark:border-zinc-800 bg-slate-900 cursor-pointer ${
@@ -325,9 +289,9 @@ export const SysDEVOrgPage: React.FC<SysDEVOrgPageProps> = ({
             }`}
           >
             <img
-              src="https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=800&q=80"
+              src="https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=180&h=320&q=30"
               alt="SAMAHAN SysDEV Officers Assembly"
-              className={`w-full ${viewportMode === 'mobile' ? 'h-48' : 'h-48 sm:h-52'}`}
+              className="w-full h-44 sm:h-52 object-fill blur-[1.2px]"
             />
             <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/75 to-transparent p-3.5">
               <span className="text-[11px] font-medium text-white">
@@ -336,7 +300,7 @@ export const SysDEVOrgPage: React.FC<SysDEVOrgPageProps> = ({
             </div>
           </div>
           <p className="text-[11px] text-slate-400 text-center mt-2">
-            Annual Hackathon Showcase at Finster Hall
+            Annual Codecamp & Student Dev Showcase at Finster Hall
           </p>
         </div>
       </section>
@@ -433,17 +397,8 @@ export const SysDEVOrgPage: React.FC<SysDEVOrgPageProps> = ({
                   </p>
                 </div>
 
-                <div className="pt-3.5 mt-4 border-t border-slate-100 dark:border-zinc-800 flex items-center justify-between text-xs">
-                  <span className="text-slate-600 dark:text-zinc-300">{workshop.location}</span>
-                  <span
-                    className={`font-semibold ${
-                      workshop.status === 'Open'
-                        ? 'text-sysdev-navy dark:text-sysdev-gold'
-                        : 'text-slate-400 dark:text-zinc-500'
-                    }`}
-                  >
-                    {workshop.status}
-                  </span>
+                <div className="pt-3.5 mt-4 border-t border-slate-100 dark:border-zinc-800 text-xs text-slate-600 dark:text-zinc-300">
+                  {workshop.location}
                 </div>
               </div>
             ))}
@@ -463,7 +418,7 @@ export const SysDEVOrgPage: React.FC<SysDEVOrgPageProps> = ({
         >
           <div className="text-center">
             <h2 className="text-xl font-bold text-slate-900 dark:text-white">
-              2026–2027 Executive Board
+              2026-2027 Executive Board
             </h2>
           </div>
 
@@ -489,7 +444,7 @@ export const SysDEVOrgPage: React.FC<SysDEVOrgPageProps> = ({
                 Christian Reyes
               </h4>
               <span className="text-[11px] text-sysdev-navy dark:text-sysdev-gold font-medium block mt-0.5">
-                President
+                Director
               </span>
               <span className="text-[10px] text-slate-400 font-mono block">BS CS · 4th Year</span>
             </div>
@@ -507,19 +462,23 @@ export const SysDEVOrgPage: React.FC<SysDEVOrgPageProps> = ({
               </div>
               <h4 className="font-semibold text-xs text-slate-900 dark:text-white">Samantha Tan</h4>
               <span className="text-[11px] text-sysdev-navy dark:text-sysdev-gold font-medium block mt-0.5">
-                VP Internal Affairs
+                Deputy Director for Frontend
               </span>
               <span className="text-[10px] text-slate-400 font-mono block">BS CS · 3rd Year</span>
             </div>
 
-            {/* Bug #4: Third officer card spills over the fourth card */}
+            {/* Bug #4: Third officer card spills over the fourth card on desktop/tablet */}
             <div
-              onContextMenu={(e) =>
-                handleContextMenu(e, true, 'Officer Card Overlaps Adjacent Column', 4)
-              }
-              className={`bg-white dark:bg-zinc-900 p-4 rounded-xl border border-slate-200 dark:border-zinc-800 text-center relative z-20 cursor-pointer ${
-                viewportMode === 'mobile' ? '' : 'w-[120%] -mr-[20%]'
-              } ${isBugDiscovered(4) ? 'bug-discovered' : ''}`}
+              onContextMenu={(e) => {
+                if (viewportMode !== 'mobile') {
+                  handleContextMenu(e, true, 'Officer Card Overlaps Adjacent Column', 4);
+                } else {
+                  handleContextMenu(e, false, 'Officer Card: Gabriel Lim');
+                }
+              }}
+              className={`bg-white dark:bg-zinc-900 p-4 rounded-xl border border-slate-200 dark:border-zinc-800 text-center relative z-20 ${
+                viewportMode === 'mobile' ? '' : 'w-[120%] -mr-[20%] cursor-pointer'
+              } ${viewportMode !== 'mobile' && isBugDiscovered(4) ? 'bug-discovered' : ''}`}
             >
               <div className="w-16 h-16 rounded-full bg-slate-200 dark:bg-zinc-800 mx-auto mb-3 overflow-hidden">
                 <img
@@ -530,7 +489,7 @@ export const SysDEVOrgPage: React.FC<SysDEVOrgPageProps> = ({
               </div>
               <h4 className="font-semibold text-xs text-slate-900 dark:text-white">Gabriel Lim</h4>
               <span className="text-[11px] text-sysdev-navy dark:text-sysdev-gold font-medium block mt-0.5">
-                VP for Systems Development
+                Deputy Director for Backend
               </span>
               <span className="text-[10px] text-slate-400 font-mono block">BS IS · 4th Year</span>
             </div>
@@ -548,7 +507,7 @@ export const SysDEVOrgPage: React.FC<SysDEVOrgPageProps> = ({
               </div>
               <h4 className="font-semibold text-xs text-slate-900 dark:text-white">Bea Gonzaga</h4>
               <span className="text-[11px] text-sysdev-navy dark:text-sysdev-gold font-medium block mt-0.5">
-                VP Finance
+                Deputy Director for QA & UI/UX
               </span>
               <span className="text-[10px] text-slate-400 font-mono block">BS IT · 3rd Year</span>
             </div>
@@ -573,30 +532,14 @@ export const SysDEVOrgPage: React.FC<SysDEVOrgPageProps> = ({
               SAMAHAN Systems Development
             </h4>
             <p className="leading-relaxed text-slate-400">
-              Student software development and quality assurance arm at Ateneo de Davao University.
+              Official systems development department of SAMAHAN at Ateneo de Davao University, building web platforms and tools for the student body.
             </p>
-            <div className="pt-1">
-              <button
-                type="button"
-                onClick={() => setSupportOpen((prev) => !prev)}
-                onContextMenu={(e) => handleContextMenu(e, false, 'Dev Desk Support Button')}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-[11px] font-medium transition cursor-pointer"
-              >
-                <MessageSquare className="w-3.5 h-3.5 text-sysdev-gold" />
-                <span>Dev Desk Support</span>
-              </button>
-              {supportOpen && (
-                <p className="mt-2 text-[11px] text-slate-300 bg-slate-800/70 border border-slate-700 rounded-lg p-2.5 max-w-xs">
-                  Reach the Dev Desk at <span className="font-mono">sysdev@addu.edu.ph</span> for campus app support.
-                </p>
-              )}
-            </div>
             <p className="text-[11px] text-slate-500 pt-1">
               © 2026 SAMAHAN SysDEV · Ateneo de Davao University
             </p>
           </div>
 
-          {/* Bug #5: Newsletter accepts non-@addu.edu.ph emails */}
+          {/* Bug #5: Newsletter accepts valid non-@addu.edu.ph emails */}
           <div
             className={`${
               viewportMode === 'mobile' ? 'col-span-1' : 'col-span-7'
@@ -611,17 +554,16 @@ export const SysDEVOrgPage: React.FC<SysDEVOrgPageProps> = ({
             </p>
 
             <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                setNewsletterStatus('Subscribed successfully!');
-              }}
+              onSubmit={handleNewsletterSubmit}
+              noValidate
               className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-1"
             >
               <div
                 className="flex-1 relative"
                 onContextMenu={(e) => {
                   const isInvalidEmail =
-                    newsletterStatus !== '' && !newsletterEmail.trim().endsWith('@addu.edu.ph');
+                    newsletterStatus !== '' &&
+                    !newsletterEmail.trim().toLowerCase().endsWith('@addu.edu.ph');
                   handleContextMenu(
                     e,
                     isInvalidEmail,
@@ -636,12 +578,12 @@ export const SysDEVOrgPage: React.FC<SysDEVOrgPageProps> = ({
                   onChange={(e) => {
                     setNewsletterEmail(e.target.value);
                     setNewsletterStatus('');
+                    setNewsletterError('');
                   }}
                   placeholder="Enter your @addu.edu.ph email"
                   className={`w-full px-3 py-2 rounded-lg bg-slate-900 text-white border border-slate-700 text-xs focus:outline-none focus:border-sysdev-gold transition ${
                     isBugDiscovered(5) ? 'bug-discovered' : ''
                   }`}
-                  required
                 />
               </div>
               <button
@@ -653,11 +595,15 @@ export const SysDEVOrgPage: React.FC<SysDEVOrgPageProps> = ({
                 <Send className="w-3.5 h-3.5" />
               </button>
             </form>
+            {newsletterError && (
+              <p className="text-rose-400 text-xs font-medium mt-1">{newsletterError}</p>
+            )}
             {newsletterStatus && (
               <p
                 onContextMenu={(e) => {
                   const isInvalidEmail =
-                    newsletterStatus !== '' && !newsletterEmail.trim().endsWith('@addu.edu.ph');
+                    newsletterStatus !== '' &&
+                    !newsletterEmail.trim().toLowerCase().endsWith('@addu.edu.ph');
                   handleContextMenu(
                     e,
                     isInvalidEmail,
